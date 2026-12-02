@@ -8,7 +8,7 @@ import { useState } from 'react';
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const {login} = useAuth();
+  const { login } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const onCancel = () => {
@@ -37,8 +37,10 @@ function Login() {
       await login(data.email, data.password); // esto setea user adentro
       navigate('/');
     } catch {
-      toast.error("Credenciales incorrectas");
+      toast.error('Credenciales incorrectas');
       setError(true);
+    } finally {
+      setLoading(false);
     }
   };
 

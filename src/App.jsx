@@ -6,6 +6,8 @@ import {
 } from 'react-router-dom';
 import '@coreui/coreui/dist/css/coreui.min.css';
 import Login from './pages/Login.jsx';
+import RecuperarContrasena from './pages/RecuperarContrasena.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 import Registro from './pages/Registro.jsx';
 import { ComprarAlquilar } from './pages/user-guest/ComprarAlquilar';
 import { Contacto } from './pages/user-guest/Contacto';
@@ -85,7 +87,7 @@ function App() {
     'Renderizando App con userType:',
     user?.rol,
     'isLoading:',
-    loading
+    loading,
   );
 
   // Mientras carga, no renderizar rutas protegidas
@@ -106,8 +108,14 @@ function App() {
           }
         >
           <Route index element={<Home />} />
-          <Route path="/comprar" element={<ComprarAlquilar tipoServicio = "Comprar" />} />
-          <Route path="/alquilar" element={<ComprarAlquilar tipoServicio = "Alquilar" />} />
+          <Route
+            path="/comprar"
+            element={<ComprarAlquilar tipoServicio="Comprar" />}
+          />
+          <Route
+            path="/alquilar"
+            element={<ComprarAlquilar tipoServicio="Alquilar" />}
+          />
           <Route path="/contacto" element={<Contacto />} />
           {/* Rutas protegidas: Redirige si no logueado */}
           <Route
@@ -132,7 +140,9 @@ function App() {
           />
           <Route
             path="/Inmuebles"
-            element={user?.rol === 'admin' ? <Inmuebles /> : <Navigate to="/" />}
+            element={
+              user?.rol === 'admin' ? <Inmuebles /> : <Navigate to="/" />
+            }
           />
           <Route
             path="/deleteInmueble/:id"
@@ -154,7 +164,9 @@ function App() {
           />
           <Route
             path="/consultas"
-            element={user?.rol === 'admin' ? <Consultas /> : <Navigate to="/" />}
+            element={
+              user?.rol === 'admin' ? <Consultas /> : <Navigate to="/" />
+            }
           />
           <Route
             path="/localidades"
@@ -162,10 +174,17 @@ function App() {
               user?.rol === 'admin' ? <Localidades /> : <Navigate to="/" />
             }
           />
-          <Route path="/addLocalidad" element={user?.rol === 'admin' ? <AddLocalidad /> : <Navigate to="/" />} />
+          <Route
+            path="/addLocalidad"
+            element={
+              user?.rol === 'admin' ? <AddLocalidad /> : <Navigate to="/" />
+            }
+          />
           <Route
             path="updateLocalidad/:id"
-            element={user?.rol === 'admin' ? <UpdateLocalidad /> : <Navigate to="/" />}
+            element={
+              user?.rol === 'admin' ? <UpdateLocalidad /> : <Navigate to="/" />
+            }
           />
           <Route
             path="/propietarios"
@@ -182,7 +201,11 @@ function App() {
           <Route
             path="/updatePropietario/:id"
             element={
-              user?.rol === 'admin' ? <UpdatePropietario /> : <Navigate to="/" />
+              user?.rol === 'admin' ? (
+                <UpdatePropietario />
+              ) : (
+                <Navigate to="/" />
+              )
             }
           />
           <Route path="/uninmueble/:id" element={<Uninmueble />} />
@@ -192,16 +215,29 @@ function App() {
               user?.rol === 'admin' ? <TipoServicio /> : <Navigate to="/" />
             }
           />
-          <Route path="/addtiposervicio" element={user?.rol === 'admin' ? <AddTipoServicio /> : <Navigate to="/" />} />
+          <Route
+            path="/addtiposervicio"
+            element={
+              user?.rol === 'admin' ? <AddTipoServicio /> : <Navigate to="/" />
+            }
+          />
           <Route
             path="updatetiposervicio/:id"
-            element={user?.rol === 'admin' ? <UpdateTipoServicio /> : <Navigate to="/" />}
+            element={
+              user?.rol === 'admin' ? (
+                <UpdateTipoServicio />
+              ) : (
+                <Navigate to="/" />
+              )
+            }
           />
         </Route>
 
         {/* Rutas fuera del layout (ej: login no necesita Header/Footer; ajusta si quieres) */}
         <Route path="/login" element={<Login />} />
         <Route path="/signin" element={<Registro />} />
+        <Route path="/recuperar-contrasena" element={<RecuperarContrasena />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
       </Routes>
     </Router>
   );

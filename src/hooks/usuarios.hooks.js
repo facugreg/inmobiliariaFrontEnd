@@ -6,6 +6,8 @@ import {
   updateUsuario,
   deleteUsuario,
   loginUsuario,
+  forgotPassword,
+  resetPassword,
 } from '../api/usuarios.api.js';
 import { useContext } from 'react';
 import { AuthContext } from '../context/authContext.js';
@@ -17,7 +19,17 @@ export const useUsuarios = () => {
   });
   return { usuarios: data, isLoading, error };
 };
+export const useForgotPassword = () => {
+  return useMutation({
+    mutationFn: forgotPassword,
+  });
+};
 
+export const useResetPassword = () => {
+  return useMutation({
+    mutationFn: resetPassword,
+  });
+};
 export const useOneUsuario = (id) => {
   const { data, isLoading, error } = useQuery({
     queryKey: ['usuario', id],

@@ -1,7 +1,7 @@
 describe('Localidades', () => {
   it('CRUD Localidades', () => {
     cy.visit('/login');
-    cy.get('#email').type('admin@admin1.com'); //# sirve para buscar elementos por el id
+    cy.get('#email').type('cibercesar9@hotmail.com'); //# sirve para buscar elementos por el id
     cy.get('#password').type('12345678');
     cy.get('button[type="submit"]').click();
     cy.url().should('not.include', '/login');
