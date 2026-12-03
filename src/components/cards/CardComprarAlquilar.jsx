@@ -14,24 +14,23 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FormSolicitudVista from '../forms/FormSolicitudVisita';
 
-
-export function CardComprarAlquilar({inmueble}) {
+export function CardComprarAlquilar({ inmueble }) {
   //useStates
   const [modalVisible, setModalVisible] = useState(false);
-  
+
   const navigate = useNavigate();
-  
+
   const handleVerMas = () => {
     navigate(`/uninmueble/${inmueble.id}`);
   };
-function calcularAntiguedad(fechaConstruccion) {
-if (!fechaConstruccion) return 'N/A';
-const anio = new Date(fechaConstruccion).getFullYear();
-const antiguedad = new Date().getFullYear() - anio;
-return `${antiguedad} años`;
-}
+  function calcularAntiguedad(fechaConstruccion) {
+    if (!fechaConstruccion) return 'N/A';
+    const anio = new Date(fechaConstruccion).getFullYear();
+    const antiguedad = new Date().getFullYear() - anio;
+    return `${antiguedad} años`;
+  }
 
-return (
+  return (
     <>
       <CCard className="mb-3">
         <CRow className="g-0">
@@ -42,7 +41,7 @@ return (
               className="w-100 h-100"
               style={{ objectFit: 'cover' }}
               onClick={handleVerMas}
-              />
+            />
           </CCol>
           {/* Contenido a la derecha */}
           <CCol xs={12} md={8}>
@@ -54,28 +53,32 @@ return (
                     fontFamily: 'Poppins, sans-serif',
                     fontSize: '24px',
                   }}
-                  >$
-                  {inmueble.precioDolar}
+                >
+                  ${inmueble.precioDolar}
                 </h3>
                 <p
-                  className="mb-1"
+                  className="mb-1 text-break"
                   style={{
                     fontFamily: 'Poppins, sans-serif',
                     fontSize: '18px',
                   }}
-                  >
-                {inmueble.tipo} en <strong>{inmueble.direccionCalle}{inmueble.direccionNumero}</strong>
+                >
+                  {inmueble.tipo} en{' '}
+                  <strong>
+                    {inmueble.direccionCalle}
+                    {inmueble.direccionNumero}
+                  </strong>
                 </p>
                 <p className="mb-1">
                   <CIcon
                     icon={cilBorderOuter}
                     className="me-2 text-primary"
-                    ></CIcon>
+                  ></CIcon>
                   <strong>Metros²:</strong> {inmueble.mtrs}
                   <CIcon
                     icon={cilCalendar}
                     className="ms-4 me-2 text-primary"
-                    ></CIcon>
+                  ></CIcon>
                   <strong>Antigüedad: </strong>
                   {calcularAntiguedad(inmueble.fechaConstruccion)}
                 </p>
@@ -92,7 +95,7 @@ return (
                     color="primary"
                     onClick={() => setModalVisible(true)}
                     className="w-100 px-4 mt-2"
-                    >
+                  >
                     {' '}
                     Solicitar visita{' '}
                   </CButton>
@@ -102,7 +105,7 @@ return (
                     color="primary"
                     className="w-100 px-4 mt-2"
                     onClick={handleVerMas}
-                    >
+                  >
                     {' '}
                     Ver mas{' '}
                   </CButton>
@@ -117,9 +120,7 @@ return (
         setModalVisible={setModalVisible}
         idInmueble={inmueble.id}
         initialData={null}
-        />
+      />
     </>
   );
 }
-
-
