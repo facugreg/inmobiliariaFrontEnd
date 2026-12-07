@@ -35,8 +35,8 @@ export function FormConsulta({idInmueble}) {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
     // Limpiar errores al cambiar
-    if (errors[name]) {
-      setErrors({ ...errors, [name]: "" });
+    if (errors[name] || errors.submit) {
+      setErrors({ ...errors, [name]: "", submit: "" });
     }
   };
   
@@ -65,11 +65,21 @@ export function FormConsulta({idInmueble}) {
         };
         console.log('Payload a enviar:', payload);
         await createConsulta(payload);
+        setErrors({});
         setSubmitSuccess(true);
         setFormData({descripcion: "" });
         setTimeout(() => setSubmitSuccess(false), 3000);
       } catch (error) {
-        setErrors({ submit: "Error al enviar la consulta" });
+        // Se conserva lo que escribió el usuario (no se toca formData)
+        const status = error.response?.status;
+        const backendMessage = error.response?.data?.message;
+        if (status === 400 && backendMessage) {
+          setErrors({ submit: backendMessage, rechazada: true });
+        } else {
+          setErrors({
+            submit: backendMessage || "Error al enviar la consulta",
+          });
+        }
         console.error('Error:', error);
       }
     } else {
@@ -91,11 +101,19 @@ export function FormConsulta({idInmueble}) {
           value={formData.descripcion}
           onChange={handleChange}
           rows={4}
-          invalid={!!errors.descripcion}
+          invalid={!!errors.descripcion || !!errors.rechazada}
           className="bg-light"
         />
         {errors.descripcion && <div className="text-danger">{errors.descripcion}</div>}
       </CRow>
+
+      {errors.submit && (
+        <CAlert color={errors.rechazada ? "warning" : "danger"} className="mt-2">
+          {errors.rechazada && <strong>Tu consulta no pudo publicarse. </strong>}
+          {errors.submit}
+        </CAlert>
+      )}
+
       <CRow className="mb-1 mt-3 justify-content-center">
         <CButton type="submit" color="primary" style= {{maxWidth: "300px",  width: '100%' }}>
           Compartir
