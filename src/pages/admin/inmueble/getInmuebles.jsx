@@ -1,25 +1,34 @@
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 
-const getInmuebles = async (tipoInmueble, localidad, query, precioDolar, tipoServicio) => {
-  const PATH = 'http://localhost:3000/api/inmuebles';
-  const params = {};
-  
-  // Solo agrega los parámetros que tienen valor
-  if (tipoInmueble) params.tipo = tipoInmueble;
-  if (localidad) params.localidad = localidad;
-  if (query) params.calle = query;
-  if (precioDolar) params.precioDolar = precioDolar;
-  if (tipoServicio) params.tipoServicio = tipoServicio;
-  
+const PATH = 'http://localhost:3000/api/inmuebles';
+
+const limpiarFiltros = (filtros) =>
+  Object.fromEntries(
+    Object.entries(filtros).filter(
+      ([, valor]) => valor !== '' && valor !== null && valor !== undefined,
+    ),
+  );
+
+const getInmuebles = async (params) => {
   const response = await axios.get(PATH, { params });
   return response.data.data;
 };
 
-function useInmuebles({ tipoInmueble, localidad, query, precioDolar, tipoServicio }) {
+// Los filtros llevan los mismos nombres que los parámetros de la API:
+// tipo, localidad, calle, precioMin, precioMax, antiguedadMax, ambientes, banios,
+// patio, pileta, balcon y tipoServicio.
+// Los nombres anteriores (tipoInmueble, query) siguen funcionando para no romper otras pantallas.
+function useInmuebles({ tipoInmueble, query, ...filtros } = {}) {
+  const params = limpiarFiltros({
+    ...filtros,
+    tipo: filtros.tipo ?? tipoInmueble,
+    calle: filtros.calle ?? query,
+  });
+
   const { data, isError, error, isLoading } = useQuery({
-    queryKey: ['inmuebles', tipoInmueble, localidad, query, precioDolar, tipoServicio],
-    queryFn: () => getInmuebles(tipoInmueble, localidad, query, precioDolar, tipoServicio),
+    queryKey: ['inmuebles', params],
+    queryFn: () => getInmuebles(params),
     refetchOnWindowFocus: false,
   });
 
