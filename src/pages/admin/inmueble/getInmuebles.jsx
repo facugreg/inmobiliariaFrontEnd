@@ -17,7 +17,7 @@ const getInmuebles = async (params) => {
 
 // Los filtros llevan los mismos nombres que los parámetros de la API:
 // tipo, localidad, calle, precioMin, precioMax, antiguedadMax, ambientes, banios,
-// patio, pileta, balcon y tipoServicio.
+// patio, pileta, balcon, tipoServicio y soloPublicados.
 // Los nombres anteriores (tipoInmueble, query) siguen funcionando para no romper otras pantallas.
 function useInmuebles({ tipoInmueble, query, ...filtros } = {}) {
   const params = limpiarFiltros({

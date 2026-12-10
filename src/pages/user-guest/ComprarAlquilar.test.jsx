@@ -112,7 +112,7 @@ describe('ComprarAlquilar - Test de Integración', () => {
     
     expect(screen.getByText(/casa amplia/i)).toBeInTheDocument()
     expect(screen.getByText(/departamento céntrico/i)).toBeInTheDocument()
-    expect(useInmuebles).toHaveBeenCalledWith({})
+    expect(useInmuebles).toHaveBeenCalledWith({ soloPublicados: true })
   })
 
   test('el buscador actualiza cuando el usuario escribe', () => {
@@ -145,6 +145,9 @@ describe('ComprarAlquilar - Test de Integración', () => {
     fireEvent.change(selectServicio, { target: { value: 'Venta' } })
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
 
-    expect(useInmuebles).toHaveBeenLastCalledWith({ tipoServicio: 'Venta' })
+    expect(useInmuebles).toHaveBeenLastCalledWith({
+      tipoServicio: 'Venta',
+      soloPublicados: true,
+    })
   })
 })

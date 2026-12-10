@@ -11,7 +11,10 @@ export function ComprarAlquilar() {
   const [paginaActual, setPaginaActual] = useState(1);
   const inmueblesPorPagina = 6;
 
-  const { inmuebles, isLoading, isError, error } = useInmuebles(filtros);
+  const { inmuebles, isLoading, isError, error } = useInmuebles({
+    ...filtros,
+    soloPublicados: true,
+  });
 
   // Con filtros nuevos se vuelve a la primera página
   const handleAplicarFiltros = (nuevosFiltros) => {
