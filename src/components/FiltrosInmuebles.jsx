@@ -15,11 +15,13 @@ import { cilFilter } from '@coreui/icons';
 import { ComboBox } from './ComboBox.jsx';
 import { useLocalidades } from '../hooks/localidades.hooks.js';
 import { useCalles } from '../hooks/calles.hooks.js';
+import { useTipoServicios } from '../hooks/tipoServicio.hooks.js';
 
 const FILTROS_VACIOS = {
   localidad: '',
   calle: '',
   tipo: '',
+  tipoServicio: '',
   precioMin: '',
   precioMax: '',
   antiguedadMax: '',
@@ -55,6 +57,7 @@ export function FiltrosInmuebles({ onAplicar }) {
 
   const { localidades } = useLocalidades();
   const { calles } = useCalles(filtros.localidad);
+  const { tiposervicios } = useTipoServicios();
 
   const opcionesLocalidad = useMemo(
     () =>
@@ -171,6 +174,26 @@ export function FiltrosInmuebles({ onAplicar }) {
                 <option value="departamento">Departamento</option>
                 <option value="cochera">Cochera</option>
                 <option value="terreno">Terreno</option>
+              </CFormSelect>
+            </CCol>
+            <CCol xs={12} sm={6} lg={4}>
+              <CFormLabel htmlFor="filtro-tipo-servicio">
+                Tipo de servicio
+              </CFormLabel>
+              <CFormSelect
+                id="filtro-tipo-servicio"
+                value={filtros.tipoServicio}
+                onChange={(e) => cambiar('tipoServicio', e.target.value)}
+              >
+                <option value="">Todos</option>
+                {tiposervicios.map((tipoServicio) => (
+                  <option
+                    key={tipoServicio.id}
+                    value={tipoServicio.nombreTipoServicio}
+                  >
+                    {tipoServicio.nombreTipoServicio}
+                  </option>
+                ))}
               </CFormSelect>
             </CCol>
 
