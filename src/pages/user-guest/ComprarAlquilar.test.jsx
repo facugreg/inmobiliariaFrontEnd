@@ -1,9 +1,13 @@
 import { describe, test, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { BrowserRouter } from 'react-router-dom'  // ← Agregá esta línea
+import { BrowserRouter } from 'react-router-dom'
 import { ComprarAlquilar } from './ComprarAlquilar'
+import useInmuebles from '../admin/inmueble/getInmuebles'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { AuthProvider } from '../../context/AuthProvider'
+
+vi.mock('../../components/forms/FormSolicitudVisita', () => ({
+  default: () => null
+}))
 
 // Mock de los hooks
 vi.mock('../admin/inmueble/getInmuebles', () => ({
@@ -66,6 +70,19 @@ vi.mock('../../hooks/localidades.hooks', () => ({
   }))
 }))
 
+vi.mock('../../hooks/calles.hooks.js', () => ({
+  useCalles: vi.fn(() => ({ calles: [] }))
+}))
+
+vi.mock('../../hooks/tipoServicio.hooks.js', () => ({
+  useTipoServicios: vi.fn(() => ({
+    tiposervicios: [
+      { id: 1, nombreTipoServicio: 'Venta' },
+      { id: 2, nombreTipoServicio: 'Alquiler' }
+    ]
+  }))
+}))
+
 describe('ComprarAlquilar - Test de Integración', () => {
   
   const queryClient = new QueryClient()
@@ -74,45 +91,60 @@ describe('ComprarAlquilar - Test de Integración', () => {
     return render(
       <BrowserRouter>
         <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            {component}
-          </AuthProvider>
+          {component}
         </QueryClientProvider>
       </BrowserRouter>
     )
   }
   
-  test('renderiza el buscador y los filtros correctamente', () => {
-    renderWithProviders(<ComprarAlquilar tipoServicio="venta" />)
-    
-    expect(screen.getByPlaceholderText(/buscar por calle/i)).toBeInTheDocument()
-    expect(screen.getByText('Tipo')).toBeInTheDocument()
-    expect(screen.getByText('Precio')).toBeInTheDocument()
-    expect(screen.getByText('Localidad')).toBeInTheDocument()
+  test('renderiza los filtros correctamente', () => {
+    renderWithProviders(<ComprarAlquilar />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    expect(screen.getByLabelText('Calle')).toBeInTheDocument()
+    expect(screen.getByLabelText('Tipo de inmueble')).toBeInTheDocument()
+    expect(screen.getByLabelText('Tipo de servicio')).toBeInTheDocument()
+    expect(screen.getByLabelText('Ciudad')).toBeInTheDocument()
   })
 
-    test('muestra los inmuebles correctamente', () => {
-    renderWithProviders(<ComprarAlquilar tipoServicio="venta" />)
+  test('muestra todos los inmuebles sin filtrar por servicio inicialmente', () => {
+    renderWithProviders(<ComprarAlquilar />)
     
     expect(screen.getByText(/casa amplia/i)).toBeInTheDocument()
     expect(screen.getByText(/departamento céntrico/i)).toBeInTheDocument()
-    })
+    expect(useInmuebles).toHaveBeenCalledWith({})
+  })
+
   test('el buscador actualiza cuando el usuario escribe', () => {
-    renderWithProviders(<ComprarAlquilar tipoServicio="venta" />)
-    
-    const input = screen.getByPlaceholderText(/buscar por calle/i)
+    renderWithProviders(<ComprarAlquilar />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    const input = screen.getByLabelText('Calle')
     fireEvent.change(input, { target: { value: 'Pellegrini' } })
     expect(input.value).toBe('Pellegrini')
   })
 
   test('los filtros cambian cuando el usuario selecciona una opción', () => {
-  renderWithProviders(<ComprarAlquilar tipoServicio="venta" />)
+  renderWithProviders(<ComprarAlquilar />)
   
-  // Obtener todos los selects
-  const selects = screen.getAllByRole('combobox')
-  const selectTipo = selects[0]  // Primer select
+  fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+  const selectTipo = screen.getByLabelText('Tipo de inmueble')
   
   fireEvent.change(selectTipo, { target: { value: 'casa' } })
   expect(selectTipo.value).toBe('casa')
+  })
+
+  test('el filtro de servicio ofrece todos por defecto y permite elegir uno', () => {
+    renderWithProviders(<ComprarAlquilar />)
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+
+    const selectServicio = screen.getByLabelText('Tipo de servicio')
+    expect(selectServicio.value).toBe('')
+    expect(selectServicio.options[0].textContent).toBe('Todos')
+
+    fireEvent.change(selectServicio, { target: { value: 'Venta' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
+
+    expect(useInmuebles).toHaveBeenLastCalledWith({ tipoServicio: 'Venta' })
   })
 })
