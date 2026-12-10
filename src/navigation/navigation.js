@@ -1,14 +1,12 @@
 export const guestItems = [
-  { direccion: '/comprar', nombre: 'Comprar' },
-  { direccion: '/alquilar', nombre: 'Alquilar' },
+  { direccion: '/propiedades', nombre: 'Propiedades' },
   { direccion: '/contacto', nombre: 'Contacto|Horarios' },
 ];
 
 // Navegacion para usuarios registrados (logueados)
 export const userItems = [
   { direccion: '/misvisitas', nombre: 'Mis Visitas' },
-  { direccion: '/comprar', nombre: 'Comprar' },
-  { direccion: '/alquilar', nombre: 'Alquilar' },
+  { direccion: '/propiedades', nombre: 'Propiedades' },
   { direccion: '/contacto', nombre: 'Contacto|Horarios' },
 ];
 

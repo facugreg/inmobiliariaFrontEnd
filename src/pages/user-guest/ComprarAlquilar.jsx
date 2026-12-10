@@ -5,16 +5,13 @@ import { FiltrosInmuebles } from '../../components/FiltrosInmuebles.jsx';
 import useInmuebles from '../admin/inmueble/getInmuebles.jsx';
 import { Paginacion } from '../../components/Paginacion.jsx';
 
-export function ComprarAlquilar({ tipoServicio }) {
+export function ComprarAlquilar() {
   // Filtros ya aplicados (los que se están editando viven dentro de FiltrosInmuebles)
   const [filtros, setFiltros] = useState({});
   const [paginaActual, setPaginaActual] = useState(1);
   const inmueblesPorPagina = 6;
 
-  const { inmuebles, isLoading, isError, error } = useInmuebles({
-    ...filtros,
-    tipoServicio,
-  });
+  const { inmuebles, isLoading, isError, error } = useInmuebles(filtros);
 
   // Con filtros nuevos se vuelve a la primera página
   const handleAplicarFiltros = (nuevosFiltros) => {
@@ -38,6 +35,7 @@ export function ComprarAlquilar({ tipoServicio }) {
   return (
     <>
       <CContainer className="mt-3">
+        <h2>Propiedades</h2>
         <FiltrosInmuebles onAplicar={handleAplicarFiltros} />
       </CContainer>
 

@@ -47,15 +47,11 @@ const Home = () => {
             minHeight: '300px',
           }}
         >
-          <CRow className=" d-flex justify-content-center w-100">
-            <CCol sm={3} lg={'auto'} className="text-center mb-2">
-              <CButton color="light" onClick={() => navigate('/comprar')}>Comprar</CButton>
-            </CCol>
-            <CCol lg={'auto'} sm={3} className="text-center mb-2">
-              <CButton color="light" onClick={() => navigate('/alquilar')}>Alquilar</CButton>
-            </CCol>
-            <CCol lg={'auto'} sm={3} className="text-center mb-2">
-              <CButton color="light">Alquiler temporal</CButton>
+          <CRow className="d-flex justify-content-center w-100">
+            <CCol lg="auto" className="text-center mb-2">
+              <CButton color="light" onClick={() => navigate('/propiedades')}>
+                Ver propiedades
+              </CButton>
             </CCol>
           </CRow>
           <CRow className="mt-3 justify-content-center w-100">
@@ -142,7 +138,7 @@ const Home = () => {
               </CRow>
               <CRow className="d-flex justify-content-center mb-3">
                 <CCol className="text-center">
-                  <CButton color="primary" onClick={() => navigate('/comprar')}>Ver todas las propiedades</CButton>
+                  <CButton color="primary" onClick={() => navigate('/propiedades')}>Ver todas las propiedades</CButton>
                 </CCol>
                 
                 

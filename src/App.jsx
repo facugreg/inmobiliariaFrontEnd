@@ -108,14 +108,7 @@ function App() {
           }
         >
           <Route index element={<Home />} />
-          <Route
-            path="/comprar"
-            element={<ComprarAlquilar tipoServicio="Comprar" />}
-          />
-          <Route
-            path="/alquilar"
-            element={<ComprarAlquilar tipoServicio="Alquilar" />}
-          />
+          <Route path="/propiedades" element={<ComprarAlquilar />} />
           <Route path="/contacto" element={<Contacto />} />
           {/* Rutas protegidas: Redirige si no logueado */}
           <Route
