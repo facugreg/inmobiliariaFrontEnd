@@ -2,12 +2,15 @@ import {
   CButton,
   CFormSelect,
   CCard,
-  CCardTitle,
   CCardBody,
+  CCardHeader,
   CCol,
   CForm,
   CFormInput,
   CFormLabel,
+  CFormSwitch,
+  CInputGroup,
+  CInputGroupText,
   CRow,
   CModal,
   CModalHeader,
@@ -22,11 +25,53 @@ import axios from 'axios';
 import { usePropietarios } from '../../hooks/propietarios.hooks';
 import { useTipoServicios } from '../../hooks/tipoServicio.hooks';
 import { useLocalidades } from '../../hooks/localidades.hooks';
-const addInmuebleApi = async ({ formData }) => {
+
+const addInmuebleApi = async ({ formData, imagen }) => {
   const PATH = 'http://localhost:3000/api/inmuebles';
-  const response = await axios.post(PATH, formData, {withCredentials: true});
-  return response.data.data;
+  const response = await axios.post(PATH, formData, { withCredentials: true });
+  const inmueble = response.data.data;
+  let errorImagen = false;
+
+  if (imagen) {
+    const data = new FormData();
+    data.append('imagen', imagen); // mismo nombre que en upload.single(...)
+
+    try {
+      await axios.post(`${PATH}/${inmueble.id}/imagen`, data, {
+        withCredentials: true,
+      });
+    } catch (err) {
+      console.error(err);
+      errorImagen = true;
+    }
+  }
+
+  return { ...inmueble, errorImagen };
 };
+
+// Título de cada sección del form
+function Seccion({ titulo, children }) {
+  return (
+    <div className="mb-4">
+      <h6 className="text-primary text-uppercase fw-bold border-bottom pb-2 mb-3">
+        {titulo}
+      </h6>
+      <CRow className="g-3">{children}</CRow>
+    </div>
+  );
+}
+
+// Label + input en una columna de la grilla
+function Campo({ id, label, col = 6, children }) {
+  return (
+    <CCol md={col} xs={12}>
+      <CFormLabel htmlFor={id} className="fw-semibold mb-1">
+        {label}
+      </CFormLabel>
+      {children}
+    </CCol>
+  );
+}
 
 export default function FormCrearInmueble() {
   const navigate = useNavigate();
@@ -63,6 +108,7 @@ export default function FormCrearInmueble() {
   });
 
   const [showModal, setShowModal] = useState(false);
+  const [imagen, setImagen] = useState(null);
   const { mutate, error } = useMutation({
     mutationFn: addInmuebleApi,
     onSuccess: (data) => {
@@ -138,14 +184,12 @@ export default function FormCrearInmueble() {
       baseData.zonificacion = formData.zonificacion;
     }
 
-    mutate({ formData: baseData });
+    mutate({ formData: baseData, imagen });
   };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
 
-    //supuestamente usar el prev es mas seguro para condiciones de
-    // carrera que usar el ...formdata
     setFormData((prev) => {
       let newVal;
       if (type === 'checkbox') {
@@ -169,431 +213,429 @@ export default function FormCrearInmueble() {
     window.history.back();
   };
 
+  const mostrarAmbientesBanios =
+    formData.tipo === 'casa' || formData.tipo === 'departamento';
+
   return (
-    <CCard className="p-3 w-100 bg-light">
-      <CCardBody>
-        <CCardTitle>Nuevo Inmueble</CCardTitle>
-        <CForm onSubmit={handleSubmit} className="mt-3">
-          <CRow>
-            <CFormLabel htmlFor="tipo">Tipo de Inmueble</CFormLabel>
-            <CFormSelect
-              id="tipo"
-              name="tipo"
-              value={formData.tipo}
-              onChange={handleChange}
-              required
-            >
-              <option value="">-- Selecciona un tipo --</option>
-              <option value="casa">Casa</option>
-              <option value="departamento">Departamento</option>
-              <option value="cochera">Cochera</option>
-              <option value="terreno">Terreno</option>
-            </CFormSelect>
-          </CRow>
-          <CRow>
-            <CFormLabel htmlFor="mtrs">Metros*</CFormLabel>
-            <CFormInput
-              type="number"
-              id="mtrs"
-              name="mtrs"
-              placeholder="Metros cuadrados del inmueble"
-              value={formData.mtrs}
-              onChange={handleChange}
-              required
-              className="mb-3"
-            />
-          </CRow>
-          <CRow>
-            <CFormLabel htmlFor="descripcion">Descripción</CFormLabel>
-            <CFormInput
-              type="text"
-              id="descripcion"
-              placeholder="Descripción  detallada de su inmueble"
-              name="descripcion"
-              value={formData.descripcion}
-              onChange={handleChange}
-              className="mb-3"
-              required
-            />
-          </CRow>
-          <CRow>
-            <CFormLabel htmlFor="precioDolar">
-              Precio según tipo de servicio (mensual, cuatrimestral, anual o
-              total)*
-            </CFormLabel>
-            <CFormInput
-              type="number"
-              name="precioDolar"
-              id="precioDolar"
-              placeholder="precio en dolares (usd)"
-              value={formData.precioDolar}
-              onChange={handleChange}
-              className="mb-3"
-              required
-            />
-          </CRow>
-          <CRow>
-            <CFormLabel htmlFor="direccionCalle">Calle*</CFormLabel>
-            <CFormInput
-              type="text"
-              name="direccionCalle"
-              id="direccionCalle"
-              placeholder="Calle del inmueble"
-              value={formData.direccionCalle}
-              onChange={handleChange}
-              className="mb-3"
-              required
-            />
-          </CRow>
-          <CRow>
-            <CFormLabel htmlFor="direccionNumero">Número*</CFormLabel>
-            <CFormInput
-              type="number"
-              name="direccionNumero"
-              id="direccionNumero"
-              placeholder="Número del inmueble"
-              value={formData.direccionNumero}
-              onChange={handleChange}
-              className="mb-3"
-              required
-            />
-          </CRow>
-          <CRow>
-            <CFormLabel htmlFor="fechaConstruccion">
-              fecha de construcción*
-            </CFormLabel>
-            <CFormInput
-              type="date"
-              name="fechaConstruccion"
-              id="fechaConstruccion"
-              placeholder="Fecha de construcción del inmueble"
-              value={formData.fechaConstruccion}
-              onChange={handleChange}
-              className="mb-3"
-              required
-            />
-          </CRow>
-          <CRow>
-            <CFormLabel htmlFor="fechaPublicacion">
-              fecha de publicación (seleccionar día de hoy o mas adelante)*
-            </CFormLabel>
-            <CFormInput
-              type="date"
-              name="fechaPublicacion"
-              id="fechaPublicacion"
-              placeholder=" fecha publicación del inmueble"
-              value={formData.fechaPublicacion}
-              onChange={handleChange}
-              className="mb-3"
-              required
-            />
-          </CRow>
-          <CRow>
-            <CFormLabel htmlFor="requisitos">Requisitos*</CFormLabel>
-            <CFormInput
-              type="text"
-              name="requisitos"
-              id="requisitos"
-              placeholder="Requisitos del inmueble"
-              value={formData.requisitos}
-              onChange={handleChange}
-              className="mb-3"
-            />
-          </CRow>
-          <CRow>
-            <CFormLabel htmlFor="propietario">Propietario</CFormLabel>
-            <CFormSelect
-              id="propietario"
-              name="propietario"
-              value={formData.propietario}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Seleccioná un propietario</option>
-              {opcionesPropietarios.map((opcion) => (
-                <option key={opcion.value} value={opcion.value}>
-                  {opcion.label}
-                </option>
-              ))}
-            </CFormSelect>
-          </CRow>
-          <CRow>
-            <CFormLabel htmlFor="tipoServicio">Tipo de servicio</CFormLabel>
-            <CFormSelect
-              id="tipoServicio"
-              name="tipoServicio"
-              value={formData.tipoServicio}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Seleccioná un tipo de servicio</option>
-              {opcionesTipoServicio.map((opcion) => (
-                <option key={opcion.value} value={opcion.value}>
-                  {opcion.label}
-                </option>
-              ))}
-            </CFormSelect>
-          </CRow>
-          <CRow>
-            <CFormLabel htmlFor="localidad">Localidad</CFormLabel>
-            <CFormSelect
-              id="localidad"
-              name="localidad"
-              value={formData.localidad}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Selecciona una localidad</option>
-              {opcionesLocalidades.map((opcion) => (
-                <option key={opcion.value} value={opcion.value}>
-                  {opcion.label}
-                </option>
-              ))}
-            </CFormSelect>
-          </CRow>
-          {formData.tipo === 'departamento' && (
-            <>
-              <CRow>
-                <CFormLabel htmlFor="piso">Piso</CFormLabel>
-                <CFormInput
-                  type="number"
-                  id="piso"
-                  name="piso"
-                  value={formData.piso}
+    <div className="mx-auto w-100" style={{ maxWidth: '900px' }}>
+      <CCard className="shadow-sm border-0 my-4">
+        <CCardHeader className="bg-primary text-white py-3">
+          <h4 className="mb-0">Nuevo inmueble</h4>
+          <small className="opacity-75">
+            Los campos con * son obligatorios
+          </small>
+        </CCardHeader>
+
+        <CCardBody className="p-4">
+          <CForm onSubmit={handleSubmit}>
+            {/* ---------- Datos generales ---------- */}
+            <Seccion titulo="Datos generales">
+              <Campo id="tipo" label="Tipo de inmueble *" col={6}>
+                <CFormSelect
+                  id="tipo"
+                  name="tipo"
+                  value={formData.tipo}
                   onChange={handleChange}
-                  placeholder="En que piso está el departamento"
-                  className="mb-3"
                   required
-                />
-              </CRow>
-              <CRow>
-                <CFormLabel htmlFor="depto">
-                  Número o sección de departamento
-                </CFormLabel>
+                >
+                  <option value="">Seleccioná un tipo</option>
+                  <option value="casa">Casa</option>
+                  <option value="departamento">Departamento</option>
+                  <option value="cochera">Cochera</option>
+                  <option value="terreno">Terreno</option>
+                </CFormSelect>
+              </Campo>
+
+              <Campo id="mtrs" label="Superficie *" col={6}>
+                <CInputGroup>
+                  <CFormInput
+                    type="number"
+                    id="mtrs"
+                    name="mtrs"
+                    placeholder="Ej: 120"
+                    value={formData.mtrs}
+                    onChange={handleChange}
+                    required
+                  />
+                  <CInputGroupText>m²</CInputGroupText>
+                </CInputGroup>
+              </Campo>
+
+              <Campo id="descripcion" label="Descripción *" col={12}>
                 <CFormInput
                   type="text"
-                  id="depto"
-                  name="depto"
-                  value={formData.depto}
+                  id="descripcion"
+                  name="descripcion"
+                  placeholder="Descripción detallada del inmueble"
+                  value={formData.descripcion}
                   onChange={handleChange}
-                  placeholder="Número de departamento"
-                  className="mb-3"
                   required
                 />
-              </CRow>
-              <CRow>
-                <CFormLabel htmlFor="precioExpensas">
-                  Precio de las expensas*
-                </CFormLabel>
-                <CFormInput
-                  type="number"
-                  name="precioExpensas"
-                  id="precioExpensas"
-                  placeholder="precio de expensas (pesos)"
-                  value={formData.precioExpensas}
-                  onChange={handleChange}
-                  className="mb-3"
-                  required
-                />
-              </CRow>
-              <CRow>
-                <CFormLabel htmlFor="balcon">Balcón</CFormLabel>
-                <input
-                  type="checkbox"
-                  id="balcon"
-                  name="balcon"
-                  checked={formData.balcon}
-                  onChange={handleChange}
-                  className="mb-3"
-                />
-              </CRow>
-              <CRow>
-                <CFormLabel htmlFor="cantAmbientes">
-                  Cantidad de ambientes
-                </CFormLabel>
-                <CFormInput
-                  type="number"
-                  id="cantAmbientes"
-                  name="cantAmbientes"
-                  value={formData.cantAmbientes}
-                  onChange={handleChange}
-                  placeholder="Cantidad de ambientes del departamento"
-                  className="mb-3"
-                  required
-                />
-              </CRow>
-              <CRow>
-                <CFormLabel htmlFor="cantBanios">Cantidad de baños</CFormLabel>
-                <CFormInput
-                  type="number"
-                  id="cantBanios"
-                  name="cantBanios"
-                  value={formData.cantBanios}
-                  onChange={handleChange}
-                  placeholder="Cantidad de baños del departamento"
-                  className="mb-3"
-                  required
-                />
-              </CRow>
-            </>
-          )}
+              </Campo>
 
-          {formData.tipo === 'casa' && (
-            <>
-              <CRow>
-                <CFormLabel htmlFor="cantAmbientes">
-                  Cantidad de ambientes
-                </CFormLabel>
-                <CFormInput
-                  type="number"
-                  id="cantAmbientes"
-                  name="cantAmbientes"
-                  value={formData.cantAmbientes}
-                  onChange={handleChange}
-                  placeholder="Cantidad de ambientes de la casa"
-                  className="mb-3"
-                  required
-                />
-              </CRow>
-              <CRow>
-                <CFormLabel htmlFor="cantBanios">Cantidad de baños</CFormLabel>
-                <CFormInput
-                  type="number"
-                  id="cantBanios"
-                  name="cantBanios"
-                  value={formData.cantBanios}
-                  onChange={handleChange}
-                  placeholder="Cantidad de baños de la casa"
-                  className="mb-3"
-                  required
-                />
-              </CRow>
-              <CRow>
-                <CFormLabel htmlFor="patio">Patio</CFormLabel>
-                <input
-                  type="checkbox"
-                  id="patio"
-                  name="patio"
-                  checked={formData.patio}
-                  onChange={handleChange}
-                  className="mb-3"
-                />
-              </CRow>
-              <CRow>
-                <CFormLabel htmlFor="pileta">Pileta</CFormLabel>
-                <input
-                  type="checkbox"
-                  id="pileta"
-                  name="pileta"
-                  checked={formData.pileta}
-                  onChange={handleChange}
-                  className="mb-3"
-                />
-              </CRow>
-            </>
-          )}
+              <Campo
+                id="precioDolar"
+                label="Precio según tipo de servicio (mensual, cuatrimestral, anual o total) *"
+                col={12}
+              >
+                <CInputGroup>
+                  <CInputGroupText>USD</CInputGroupText>
+                  <CFormInput
+                    type="number"
+                    id="precioDolar"
+                    name="precioDolar"
+                    placeholder="Precio en dólares"
+                    value={formData.precioDolar}
+                    onChange={handleChange}
+                    required
+                  />
+                </CInputGroup>
+              </Campo>
+            </Seccion>
 
-          {formData.tipo === 'cochera' && (
-            <>
-              <CRow>
-                <CFormLabel htmlFor="techo">Techo</CFormLabel>
-                <input
-                  type="checkbox"
-                  id="techo"
-                  name="techo"
-                  checked={formData.techo}
-                  onChange={handleChange}
-                  className="mb-3"
-                />
-              </CRow>
-              <CRow>
-                <CFormLabel htmlFor="tipoVehiculo">Tipo de vehículo</CFormLabel>
+            {/* ---------- Ubicación ---------- */}
+            <Seccion titulo="Ubicación">
+              <Campo id="direccionCalle" label="Calle *" col={8}>
                 <CFormInput
                   type="text"
-                  id="tipoVehiculo"
-                  name="tipoVehiculo"
-                  value={formData.tipoVehiculo}
+                  id="direccionCalle"
+                  name="direccionCalle"
+                  placeholder="Calle del inmueble"
+                  value={formData.direccionCalle}
                   onChange={handleChange}
-                  placeholder="Tipos de vehículo permimtidos en la cochera"
-                  className="mb-3"
                   required
                 />
-              </CRow>
-            </>
-          )}
+              </Campo>
 
-          {formData.tipo === 'terreno' && (
-            <>
-              <CRow>
-                <CFormLabel htmlFor="nroParcela">Número de parcela</CFormLabel>
+              <Campo id="direccionNumero" label="Número *" col={4}>
                 <CFormInput
                   type="number"
-                  id="nroParcela"
-                  name="nroParcela"
-                  value={formData.nroParcela}
+                  id="direccionNumero"
+                  name="direccionNumero"
+                  placeholder="Ej: 1234"
+                  value={formData.direccionNumero}
                   onChange={handleChange}
-                  placeholder="Número de parcela"
-                  className="mb-3"
                   required
                 />
-              </CRow>
-              <CRow>
-                <CFormLabel htmlFor="zonificacion">Zonificación</CFormLabel>
+              </Campo>
+
+              <Campo id="localidad" label="Localidad *" col={12}>
+                <CFormSelect
+                  id="localidad"
+                  name="localidad"
+                  value={formData.localidad}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">Seleccioná una localidad</option>
+                  {opcionesLocalidades.map((opcion) => (
+                    <option key={opcion.value} value={opcion.value}>
+                      {opcion.label}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </Campo>
+            </Seccion>
+
+            {/* ---------- Fechas ---------- */}
+            <Seccion titulo="Fechas">
+              <Campo
+                id="fechaConstruccion"
+                label="Fecha de construcción *"
+                col={6}
+              >
+                <CFormInput
+                  type="date"
+                  id="fechaConstruccion"
+                  name="fechaConstruccion"
+                  value={formData.fechaConstruccion}
+                  onChange={handleChange}
+                  required
+                />
+              </Campo>
+
+              <Campo
+                id="fechaPublicacion"
+                label="Fecha de publicación (hoy o posterior) *"
+                col={6}
+              >
+                <CFormInput
+                  type="date"
+                  id="fechaPublicacion"
+                  name="fechaPublicacion"
+                  value={formData.fechaPublicacion}
+                  onChange={handleChange}
+                  required
+                />
+              </Campo>
+            </Seccion>
+
+            {/* ---------- Propietario y servicio ---------- */}
+            <Seccion titulo="Propietario y servicio">
+              <Campo id="propietario" label="Propietario *" col={6}>
+                <CFormSelect
+                  id="propietario"
+                  name="propietario"
+                  value={formData.propietario}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">Seleccioná un propietario</option>
+                  {opcionesPropietarios.map((opcion) => (
+                    <option key={opcion.value} value={opcion.value}>
+                      {opcion.label}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </Campo>
+
+              <Campo id="tipoServicio" label="Tipo de servicio *" col={6}>
+                <CFormSelect
+                  id="tipoServicio"
+                  name="tipoServicio"
+                  value={formData.tipoServicio}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">Seleccioná un tipo de servicio</option>
+                  {opcionesTipoServicio.map((opcion) => (
+                    <option key={opcion.value} value={opcion.value}>
+                      {opcion.label}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </Campo>
+
+              <Campo id="requisitos" label="Requisitos" col={12}>
                 <CFormInput
                   type="text"
-                  id="zonificacion"
-                  name="zonificacion"
-                  value={formData.zonificacion}
+                  id="requisitos"
+                  name="requisitos"
+                  placeholder="Requisitos del inmueble (opcional)"
+                  value={formData.requisitos}
                   onChange={handleChange}
-                  placeholder="Zonificación"
-                  className="mb-3"
-                  required
                 />
-              </CRow>
-            </>
-          )}
+              </Campo>
+            </Seccion>
 
-          {error && (
-            <div className="text-danger mb-3">
-              {error.response?.data?.message || error.message}
-            </div>
-          )}
-          <CRow className="justify-content-end">
-            <CCol lg={1}>
+            {/* ---------- Detalles según tipo ---------- */}
+            {formData.tipo !== '' && (
+              <Seccion titulo={`Detalles de ${formData.tipo}`}>
+                {formData.tipo === 'departamento' && (
+                  <>
+                    <Campo id="piso" label="Piso *" col={4}>
+                      <CFormInput
+                        type="number"
+                        id="piso"
+                        name="piso"
+                        value={formData.piso}
+                        onChange={handleChange}
+                        placeholder="Ej: 3"
+                        required
+                      />
+                    </Campo>
+                    <Campo id="depto" label="Depto / sección *" col={4}>
+                      <CFormInput
+                        type="text"
+                        id="depto"
+                        name="depto"
+                        value={formData.depto}
+                        onChange={handleChange}
+                        placeholder="Ej: B"
+                        required
+                      />
+                    </Campo>
+                    <Campo id="precioExpensas" label="Expensas *" col={4}>
+                      <CInputGroup>
+                        <CInputGroupText>$</CInputGroupText>
+                        <CFormInput
+                          type="number"
+                          id="precioExpensas"
+                          name="precioExpensas"
+                          placeholder="Pesos"
+                          value={formData.precioExpensas}
+                          onChange={handleChange}
+                          required
+                        />
+                      </CInputGroup>
+                    </Campo>
+                  </>
+                )}
+
+                {mostrarAmbientesBanios && (
+                  <>
+                    <Campo id="cantAmbientes" label="Ambientes *" col={6}>
+                      <CFormInput
+                        type="number"
+                        id="cantAmbientes"
+                        name="cantAmbientes"
+                        value={formData.cantAmbientes}
+                        onChange={handleChange}
+                        placeholder="Cantidad de ambientes"
+                        required
+                      />
+                    </Campo>
+                    <Campo id="cantBanios" label="Baños *" col={6}>
+                      <CFormInput
+                        type="number"
+                        id="cantBanios"
+                        name="cantBanios"
+                        value={formData.cantBanios}
+                        onChange={handleChange}
+                        placeholder="Cantidad de baños"
+                        required
+                      />
+                    </Campo>
+                  </>
+                )}
+
+                {formData.tipo === 'departamento' && (
+                  <CCol xs={12}>
+                    <CFormSwitch
+                      id="balcon"
+                      name="balcon"
+                      label="Tiene balcón"
+                      checked={formData.balcon}
+                      onChange={handleChange}
+                    />
+                  </CCol>
+                )}
+
+                {formData.tipo === 'casa' && (
+                  <>
+                    <CCol xs={6}>
+                      <CFormSwitch
+                        id="patio"
+                        name="patio"
+                        label="Tiene patio"
+                        checked={formData.patio}
+                        onChange={handleChange}
+                      />
+                    </CCol>
+                    <CCol xs={6}>
+                      <CFormSwitch
+                        id="pileta"
+                        name="pileta"
+                        label="Tiene pileta"
+                        checked={formData.pileta}
+                        onChange={handleChange}
+                      />
+                    </CCol>
+                  </>
+                )}
+
+                {formData.tipo === 'cochera' && (
+                  <>
+                    <Campo id="tipoVehiculo" label="Tipo de vehículo *" col={8}>
+                      <CFormInput
+                        type="text"
+                        id="tipoVehiculo"
+                        name="tipoVehiculo"
+                        value={formData.tipoVehiculo}
+                        onChange={handleChange}
+                        placeholder="Vehículos permitidos en la cochera"
+                        required
+                      />
+                    </Campo>
+                    <CCol md={4} xs={12} className="d-flex align-items-end">
+                      <CFormSwitch
+                        id="techo"
+                        name="techo"
+                        label="Tiene techo"
+                        checked={formData.techo}
+                        onChange={handleChange}
+                      />
+                    </CCol>
+                  </>
+                )}
+
+                {formData.tipo === 'terreno' && (
+                  <>
+                    <Campo id="nroParcela" label="Número de parcela *" col={6}>
+                      <CFormInput
+                        type="number"
+                        id="nroParcela"
+                        name="nroParcela"
+                        value={formData.nroParcela}
+                        onChange={handleChange}
+                        placeholder="Número de parcela"
+                        required
+                      />
+                    </Campo>
+                    <Campo id="zonificacion" label="Zonificación *" col={6}>
+                      <CFormInput
+                        type="text"
+                        id="zonificacion"
+                        name="zonificacion"
+                        value={formData.zonificacion}
+                        onChange={handleChange}
+                        placeholder="Residencial, comercial..."
+                        required
+                      />
+                    </Campo>
+                  </>
+                )}
+              </Seccion>
+            )}
+            <Seccion titulo="Imagen">
+              <Campo id="imagen" label="Foto del inmueble" col={12}>
+                <CFormInput
+                  type="file"
+                  id="imagen"
+                  accept="image/*"
+                  onChange={(e) => setImagen(e.target.files[0])}
+                />
+              </Campo>
+            </Seccion>
+            {error && (
+              <div className="alert alert-danger py-2" role="alert">
+                {error.response?.data?.message || error.message}
+              </div>
+            )}
+
+            {/* ---------- Botones ---------- */}
+            <div className="d-flex justify-content-end gap-2 pt-3 border-top">
               <CButton
                 type="button"
                 color="secondary"
-                className="mt-3 mx-3"
+                variant="outline"
                 onClick={handleCancelar}
               >
                 Cancelar
               </CButton>
-            </CCol>
-            <CCol lg={1}>
-              <CButton type="submit" color="primary" className="mt-3 mx-3">
+              <CButton type="submit" color="primary" className="px-4">
                 Guardar
               </CButton>
-            </CCol>
-          </CRow>
-        </CForm>
+            </div>
+          </CForm>
 
-        {/* Modal de create exitoso */}
-        <CModal visible={showModal} onClose={handleCloseModal}>
-          <CModalHeader>
-            <CModalTitle>Guardado exitoso</CModalTitle>
-          </CModalHeader>
-          <CModalBody>
-            <p>
-              <strong>{formData?.tipo}</strong> guardado/a
-            </p>
-          </CModalBody>
-          <CModalFooter>
-            <CButton color="primary" onClick={handleCloseModal}>
-              Cerrar
-            </CButton>
-          </CModalFooter>
-        </CModal>
-      </CCardBody>
-    </CCard>
+          {/* Modal de create exitoso */}
+          <CModal
+            visible={showModal}
+            onClose={handleCloseModal}
+            alignment="center"
+          >
+            <CModalHeader>
+              <CModalTitle>Guardado exitoso</CModalTitle>
+            </CModalHeader>
+            <CModalBody>
+              <p className="mb-0">
+                <strong>{formData?.tipo}</strong> guardado/a correctamente
+              </p>
+              {formData?.errorImagen && (
+                <p className="text-danger mt-2 mb-0">
+                  No se pudo subir la imagen.
+                </p>
+              )}
+            </CModalBody>
+            <CModalFooter>
+              <CButton color="primary" onClick={handleCloseModal}>
+                Cerrar
+              </CButton>
+            </CModalFooter>
+          </CModal>
+        </CCardBody>
+      </CCard>
+    </div>
   );
 }

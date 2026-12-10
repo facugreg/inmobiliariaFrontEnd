@@ -65,8 +65,7 @@ export function CardComprarAlquilar({ inmueble }) {
                 >
                   {inmueble.tipo} en{' '}
                   <strong>
-                    {inmueble.direccionCalle}
-                    {inmueble.direccionNumero}
+                    {inmueble.direccionCalle} {inmueble.direccionNumero}
                   </strong>
                 </p>
                 <p className="mb-1">
