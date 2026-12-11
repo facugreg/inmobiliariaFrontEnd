@@ -2,7 +2,7 @@ import { CFormSelect, CButton, CCard, CCardTitle, CCardBody, CCol, CForm, CFormI
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import useInmueble from '../../pages/admin/inmueble/getInmueble';
 import { usePropietarios } from '../../hooks/propietarios.hooks';
 import { useTipoServicios } from '../../hooks/tipoServicio.hooks';
@@ -11,6 +11,15 @@ import { useTipoServicios } from '../../hooks/tipoServicio.hooks';
 const updateInmuebleApi = async ({ id, formData }) => {
   const response = await axios.put(`http://localhost:3000/api/inmuebles/${id}`, formData, {withCredentials: true});
   return response.data?.data ?? response.data;
+};
+
+const getMediosApi = async (id) => {
+  const response = await axios.get(`http://localhost:3000/api/inmuebles/${id}/imagenes`);
+  return response.data?.data ?? [];
+};
+
+const deleteMedioApi = async (mediaId) => {
+  await axios.delete(`http://localhost:3000/api/imagenes/${mediaId}`, { withCredentials: true });
 };
 
 export function FormUpdateInmueble({ id }) {   
@@ -43,6 +52,21 @@ export function FormUpdateInmueble({ id }) {
   
   const [showModal, setShowModal] = useState(false);
   const { inmueble, isLoading } = useInmueble(id);
+  const {
+    data: medios = [],
+    isLoading: mediosLoading,
+    error: mediosError,
+  } = useQuery({
+    queryKey: ['inmueble', id, 'medios'],
+    queryFn: () => getMediosApi(id),
+    enabled: Boolean(id),
+  });
+  const deleteMedio = useMutation({
+    mutationFn: deleteMedioApi,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['inmueble', id, 'medios'] });
+    },
+  });
   const [tipo, setTipo] = useState('');
   const { propietarios } = usePropietarios();
   const { tiposervicios} = useTipoServicios();
@@ -197,6 +221,54 @@ export function FormUpdateInmueble({ id }) {
             <p className="mb-1"><strong>Piso:</strong> {inmueble.piso}</p>
           )}
         </div>
+
+        <section className="mb-4 p-3 bg-white rounded" aria-label="Medios del inmueble">
+          <h6 className="text-muted mb-3">Imágenes y videos actuales</h6>
+          {mediosLoading && <p>Cargando medios...</p>}
+          {mediosError && (
+            <p className="text-danger">
+              No se pudieron cargar los medios: {mediosError.message}
+            </p>
+          )}
+          {deleteMedio.isError && (
+            <p className="text-danger">
+              No se pudo eliminar el archivo: {deleteMedio.error.message}
+            </p>
+          )}
+          {!mediosLoading && medios.length === 0 && <p>Este inmueble no tiene archivos asociados.</p>}
+          <div className="d-flex flex-wrap gap-3">
+            {medios.map((medio) => (
+              <div key={medio.id} className="border rounded p-2" style={{ width: '180px' }}>
+                {medio.mediaType === 'video' ? (
+                  <video
+                    src={medio.url}
+                    controls
+                    preload="none"
+                    className="w-100"
+                    style={{ height: '110px', objectFit: 'cover' }}
+                  />
+                ) : (
+                  <img
+                    src={medio.url}
+                    alt={`Imagen del inmueble ${medio.id}`}
+                    className="w-100"
+                    style={{ height: '110px', objectFit: 'cover' }}
+                  />
+                )}
+                <CButton
+                  type="button"
+                  color="danger"
+                  size="sm"
+                  className="w-100 mt-2"
+                  disabled={deleteMedio.isPending}
+                  onClick={() => deleteMedio.mutate(medio.id)}
+                >
+                  Eliminar {medio.mediaType === 'video' ? 'video' : 'imagen'}
+                </CButton>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <CForm onSubmit={handleSubmit} className="mt-3">
           <CRow>
