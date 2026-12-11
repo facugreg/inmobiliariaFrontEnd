@@ -14,32 +14,42 @@ import { DetalleInmueble } from '../../components/detalleInmueble.jsx';
 import { CardConsulta } from '../../components/cards/CardConsulta.jsx';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import agente from '../../assets/agente.png';
-import casa from '../../assets/casa.jpg';
+import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 import useInmueble from '../admin/inmueble/getInmueble.jsx';
 import { FormConsulta } from '../../components/forms/FormConsulta.jsx';
 import { MapaInmueble } from './MapaInmueble.jsx';
 
+const getMediosApi = async (id) => {
+  const response = await axios.get(`http://localhost:3000/api/inmuebles/${id}/imagenes`);
+  return response.data?.data ?? [];
+};
+
 export const Uninmueble = () => {
   const { id } = useParams(); // Obtener el ID desde los parámetros de la URL
-  console.log(id);
-  const { inmueble, loading, error } = useInmueble(id); // Uso del hook personalizado para obtener los datos del inmueble
-  console.log(inmueble);
+  const { inmueble, isLoading, isError, error } = useInmueble(id);
   const [mostrarTodas, setMostrarTodas] = useState(false);
   const navigate = useNavigate();
-
-  const imagenesCarrusel = [agente, casa, agente, casa];
+  const {
+    data: medios = [],
+    isLoading: mediosLoading,
+    error: mediosError,
+  } = useQuery({
+    queryKey: ['inmueble', id, 'medios'],
+    queryFn: () => getMediosApi(id),
+    enabled: Boolean(id),
+  });
 
   const handleVolver = () => {
     navigate(-1);
   };
 
-  if (loading) {
+  if (isLoading || mediosLoading) {
     return <div>Cargando...</div>;
   }
 
-  if (error) {
-    return <div>Error: {error}</div>;
+  if (isError || mediosError) {
+    return <div>Error: {error?.message || mediosError?.message}</div>;
   }
 
   if (!inmueble) {
@@ -68,18 +78,38 @@ export const Uninmueble = () => {
               <CCarousel
                 controls
                 indicators
-                interval={4000}
+                interval={false}
                 style={{ height: '300px' }}
               >
-                {imagenesCarrusel.map((imagen, index) => (
-                  <CCarouselItem key={index} style={{ height: '300px' }}>
-                    <CImage
-                      className="d-block w-100 h-100"
-                      src={imagen}
-                      style={{ objectFit: 'cover', height: '300px' }}
-                    />
+                {medios.length > 0 ? (
+                  medios.map((medio) => (
+                    <CCarouselItem key={medio.id} style={{ height: '300px' }}>
+                      {medio.mediaType === 'video' ? (
+                        <video
+                          className="d-block w-100 h-100"
+                          src={medio.url}
+                          poster={medio.url.replace(/\.mp4(?=$|\?)/i, '.jpg')}
+                          controls
+                          preload="none"
+                          style={{ objectFit: 'contain', height: '300px' }}
+                        />
+                      ) : (
+                        <CImage
+                          className="d-block w-100 h-100"
+                          src={medio.url}
+                          alt={`Imagen del inmueble ${medio.id}`}
+                          style={{ objectFit: 'cover', height: '300px' }}
+                        />
+                      )}
+                    </CCarouselItem>
+                  ))
+                ) : (
+                  <CCarouselItem style={{ height: '300px' }}>
+                    <div className="d-flex h-100 align-items-center justify-content-center">
+                      Este inmueble no tiene imágenes ni videos.
+                    </div>
                   </CCarouselItem>
-                ))}
+                )}
               </CCarousel>
             </CCard>
           </CCol>
