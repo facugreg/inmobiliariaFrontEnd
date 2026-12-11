@@ -26,27 +26,77 @@ import { usePropietarios } from '../../hooks/propietarios.hooks';
 import { useTipoServicios } from '../../hooks/tipoServicio.hooks';
 import { useLocalidades } from '../../hooks/localidades.hooks';
 
-const addInmuebleApi = async ({ formData, imagen }) => {
+const MAX_IMAGES = 8;
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+const MAX_VIDEO_SIZE = 15 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+const validateImages = (files) => {
+  if (files.length > MAX_IMAGES) {
+    return `Se permiten hasta ${MAX_IMAGES} imágenes por inmueble.`;
+  }
+  if (
+    files.some(
+      (file) =>
+        !ALLOWED_IMAGE_TYPES.includes(file.type) ||
+        !/\.(jpe?g|png|webp)$/i.test(file.name),
+    )
+  ) {
+    return 'Las imágenes deben estar en formato JPG, PNG o WebP.';
+  }
+  if (files.some((file) => file.size > MAX_IMAGE_SIZE)) {
+    return 'Cada imagen debe pesar como máximo 2 MB.';
+  }
+  return '';
+};
+
+const validateVideo = (file) => {
+  if (!file) return '';
+  if (file.type !== 'video/mp4' || !/\.mp4$/i.test(file.name)) {
+    return 'El video debe estar en formato MP4.';
+  }
+  if (file.size > MAX_VIDEO_SIZE) {
+    return 'El video debe pesar como máximo 15 MB.';
+  }
+  return '';
+};
+
+const addInmuebleApi = async ({ formData, imagenes, video }) => {
   const PATH = 'http://localhost:3000/api/inmuebles';
   const response = await axios.post(PATH, formData, { withCredentials: true });
   const inmueble = response.data.data;
-  let errorImagen = false;
+  const uploads = [];
 
-  if (imagen) {
+  if (imagenes.length > 0) {
     const data = new FormData();
-    data.append('imagen', imagen); // mismo nombre que en upload.single(...)
-
-    try {
-      await axios.post(`${PATH}/${inmueble.id}/imagen`, data, {
+    imagenes.forEach((imagen) => data.append('imagen', imagen));
+    uploads.push(
+      axios.post(`${PATH}/${inmueble.id}/imagen`, data, {
         withCredentials: true,
-      });
-    } catch (err) {
-      console.error(err);
-      errorImagen = true;
-    }
+      }),
+    );
   }
 
-  return { ...inmueble, errorImagen };
+  if (video) {
+    const data = new FormData();
+    data.append('video', video);
+    uploads.push(
+      axios.post(`${PATH}/${inmueble.id}/video`, data, {
+        withCredentials: true,
+      }),
+    );
+  }
+
+  let errorMedios = '';
+  try {
+    await Promise.all(uploads);
+  } catch (err) {
+    console.error(err);
+    errorMedios =
+      err.response?.data?.message || 'No se pudieron subir todos los archivos.';
+  }
+
+  return { ...inmueble, errorMedios };
 };
 
 // Título de cada sección del form
@@ -108,7 +158,9 @@ export default function FormCrearInmueble() {
   });
 
   const [showModal, setShowModal] = useState(false);
-  const [imagen, setImagen] = useState(null);
+  const [imagenes, setImagenes] = useState([]);
+  const [video, setVideo] = useState(null);
+  const [mediaError, setMediaError] = useState('');
   const { mutate, error } = useMutation({
     mutationFn: addInmuebleApi,
     onSuccess: (data) => {
@@ -148,6 +200,12 @@ export default function FormCrearInmueble() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
+    const fileError = validateImages(imagenes) || validateVideo(video);
+    if (fileError) {
+      setMediaError(fileError);
+      return;
+    }
+
     const baseData = {
       tipo: formData.tipo,
       mtrs: Number(formData.mtrs),
@@ -184,7 +242,21 @@ export default function FormCrearInmueble() {
       baseData.zonificacion = formData.zonificacion;
     }
 
-    mutate({ formData: baseData, imagen });
+    mutate({ formData: baseData, imagenes, video });
+  };
+
+  const handleImagesChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    const validationError = validateImages(files);
+    setMediaError(validationError);
+    setImagenes(files);
+  };
+
+  const handleVideoChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    const validationError = validateVideo(file);
+    setMediaError(validationError);
+    setVideo(file);
   };
 
   const handleChange = (e) => {
@@ -577,15 +649,31 @@ export default function FormCrearInmueble() {
                 )}
               </Seccion>
             )}
-            <Seccion titulo="Imagen">
-              <Campo id="imagen" label="Foto del inmueble" col={12}>
+            <Seccion titulo="Imágenes y video">
+              <Campo id="imagen" label="Imágenes (hasta 8, 2 MB cada una)" col={12}>
                 <CFormInput
                   type="file"
                   id="imagen"
-                  accept="image/*"
-                  onChange={(e) => setImagen(e.target.files[0])}
+                  accept=".jpg,.jpeg,.png,.webp"
+                  multiple
+                  onChange={handleImagesChange}
                 />
               </Campo>
+              <Campo id="video" label="Video opcional (MP4, hasta 15 MB)" col={12}>
+                <CFormInput
+                  type="file"
+                  id="video"
+                  accept="video/mp4,.mp4"
+                  onChange={handleVideoChange}
+                />
+              </Campo>
+              {mediaError && (
+                <CCol xs={12}>
+                  <div className="alert alert-danger py-2" role="alert">
+                    {mediaError}
+                  </div>
+                </CCol>
+              )}
             </Seccion>
             {error && (
               <div className="alert alert-danger py-2" role="alert">
@@ -622,9 +710,9 @@ export default function FormCrearInmueble() {
               <p className="mb-0">
                 <strong>{formData?.tipo}</strong> guardado/a correctamente
               </p>
-              {formData?.errorImagen && (
+              {formData?.errorMedios && (
                 <p className="text-danger mt-2 mb-0">
-                  No se pudo subir la imagen.
+                  {formData.errorMedios}
                 </p>
               )}
             </CModalBody>
