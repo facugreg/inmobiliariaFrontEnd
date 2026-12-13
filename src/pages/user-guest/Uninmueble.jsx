@@ -21,7 +21,9 @@ import { FormConsulta } from '../../components/forms/FormConsulta.jsx';
 import { MapaInmueble } from './MapaInmueble.jsx';
 
 const getMediosApi = async (id) => {
-  const response = await axios.get(`http://localhost:3000/api/inmuebles/${id}/imagenes`);
+  const response = await axios.get(
+    `http://localhost:3000/api/inmuebles/${id}/imagenes`,
+  );
   return response.data?.data ?? [];
 };
 
@@ -125,7 +127,7 @@ export const Uninmueble = () => {
             </CRow>
             <CRow className="mt-3 ">
               <MapaInmueble
-                direccion={`${inmueble.direccionCalle} ${inmueble.direccionNumero}, ${inmueble.localidad?.nombre}, Santa Fe, Argentina`}
+                direccion={`${inmueble.direccionCalle} ${inmueble.direccionNumero}, ${inmueble.localidad?.nombre}, ${inmueble.localidad?.provincia}, Argentina`}
               />
             </CRow>
           </CCol>

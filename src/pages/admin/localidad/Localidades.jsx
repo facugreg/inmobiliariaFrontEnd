@@ -75,7 +75,8 @@ export default function Localidades() {
         <EncabezadoLista
           columns={[
             { key: 'Nombre', size: '3' },
-            { key: 'Codigo postal', size: '3' },
+            { key: 'Provincia', size: '3' },
+            { key: 'Codigo postal', size: '2' },
             { key: 'Acciones', size: '2' },
           ]}
         />
@@ -85,7 +86,8 @@ export default function Localidades() {
           onEdit={updateLocalidad}
           columns={[
             { key: 'nombre', size: '3' },
-            { key: 'codPostal', size: '3' },
+            { key: 'provincia', size: '3' },
+            { key: 'codPostal', size: '2' },
           ]}
         ></Lista>
         <ModalEliminar
