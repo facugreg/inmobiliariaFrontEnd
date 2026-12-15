@@ -1,11 +1,16 @@
 import { CFormSelect, CButton, CCard, CCardTitle, CCardBody, CCol, CForm, CFormInput, CFormLabel, CRow, CModal, CModalHeader, CModalTitle, CModalFooter } from '@coreui/react';
-import { useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import useInmueble from '../../pages/admin/inmueble/getInmueble';
 import { usePropietarios } from '../../hooks/propietarios.hooks';
 import { useTipoServicios } from '../../hooks/tipoServicio.hooks';
+import {
+  MAX_IMAGES,
+  validateImages,
+  validateVideo,
+} from './inmuebleMedia';
 
 
 const updateInmuebleApi = async ({ id, formData }) => {
@@ -20,6 +25,19 @@ const getMediosApi = async (id) => {
 
 const deleteMedioApi = async (mediaId) => {
   await axios.delete(`http://localhost:3000/api/imagenes/${mediaId}`, { withCredentials: true });
+};
+//Funcion para subir imagenes y videos --> Toma id del inmueble, tipo de medio (imagen o video) y los archivos a subir
+//Luego hace un POST para subir los archivos al inmueble
+const uploadMedioApi = async ({ id, mediaType, files }) => {
+  const data = new FormData();
+  const isVideo = mediaType === 'video';
+  const fieldName = isVideo ? 'video' : 'imagen';
+  files.forEach((file) => data.append(fieldName, file));
+  const endpoint = isVideo ? 'video' : 'imagen';
+
+  await axios.post(`http://localhost:3000/api/inmuebles/${id}/${endpoint}`, data, {
+    withCredentials: true,
+  });
 };
 
 export function FormUpdateInmueble({ id }) {   
@@ -51,6 +69,13 @@ export function FormUpdateInmueble({ id }) {
   });
   
   const [showModal, setShowModal] = useState(false);
+  // Estados para manejar la subida de imágenes y videos
+  const [imagenesNuevas, setImagenesNuevas] = useState([]);
+  const [videoNuevo, setVideoNuevo] = useState(null);
+  const [mediaUploadError, setMediaUploadError] = useState('');
+  // Referencias a los inputs de archivos para poder resetearlos después de subir o quitar archivos
+  const imageInputRef = useRef(null);
+  const videoInputRef = useRef(null);
   const { inmueble, isLoading } = useInmueble(id);
   const {
     data: medios = [],
@@ -64,6 +89,24 @@ export function FormUpdateInmueble({ id }) {
   const deleteMedio = useMutation({
     mutationFn: deleteMedioApi,
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['inmueble', id, 'medios'] });
+    },
+  });
+
+  // Mutación para subir imágenes o videos
+  const uploadMedio = useMutation({
+    mutationFn: uploadMedioApi,
+    onSuccess: (_, { mediaType }) => {
+      if (mediaType === 'image') {
+        setImagenesNuevas([]);
+        if (imageInputRef.current) imageInputRef.current.value = '';
+      } else {
+        setVideoNuevo(null);
+        if (videoInputRef.current) videoInputRef.current.value = '';
+      }
+      setMediaUploadError('');
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['inmueble', id, 'medios'] });
     },
   });
@@ -82,6 +125,73 @@ export function FormUpdateInmueble({ id }) {
   label: tipoS.nombreTipoServicio,
 })).sort((a, b) => a.label.localeCompare(b.label)) || [];
 
+  // Calcular la cantidad de imágenes y videos actuales para determinar cuántos más se pueden subir
+  const cantidadImagenes = medios.filter(
+    (medio) => medio.mediaType !== 'video',
+  ).length;
+  const cantidadVideos = medios.filter(
+    (medio) => medio.mediaType === 'video',
+  ).length;
+  const imagenesDisponibles = Math.max(0, MAX_IMAGES - cantidadImagenes);
+
+  // Funciones para manejar cambios en los inputs de archivos y validaciones
+  // Maneja la selección de nuevas imágenes (Hace las validaciones que corresponden)
+  const handleNewImagesChange = (e) => {
+    const files = [...imagenesNuevas, ...Array.from(e.target.files || [])];
+    setImagenesNuevas(files);
+    setMediaUploadError(validateImages(files, imagenesDisponibles));
+    e.target.value = '';
+  };
+
+  // Maneja la eliminación de una imagen seleccionada antes de subirla
+  const handleRemoveNewImage = (indexToRemove) => {
+    const files = imagenesNuevas.filter((_, index) => index !== indexToRemove);
+    setImagenesNuevas(files);
+    setMediaUploadError(
+      validateImages(files, imagenesDisponibles) || validateVideo(videoNuevo),
+    );
+    if (imageInputRef.current) imageInputRef.current.value = '';
+  };
+
+  // Maneja la selección de un nuevo video (Hace las validaciones que corresponden)
+  const handleNewVideoChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    setVideoNuevo(file);
+    setMediaUploadError(
+      validateImages(imagenesNuevas, imagenesDisponibles) || validateVideo(file),
+    );
+    e.target.value = '';
+  };
+
+  // Función para subir imágenes seleccionadas
+  const handleUploadMedia = () => {
+    const validationError = validateImages(imagenesNuevas, imagenesDisponibles);
+    if (validationError || imagenesNuevas.length === 0) {
+      setMediaUploadError(validationError);
+      return;
+    }
+
+    // Si pasa las validaciones, se procede a subir las imágenes
+    setMediaUploadError('');
+    uploadMedio.mutate({ id, mediaType: 'image', files: imagenesNuevas });
+  };
+
+  // Función para subir un video seleccionado
+  const handleUploadVideo = () => {
+    const validationError =
+      cantidadVideos + (videoNuevo ? 1 : 0) > 1
+        ? 'Cada inmueble puede tener como máximo 1 video.'
+        : validateVideo(videoNuevo);
+
+    if (validationError || !videoNuevo) {
+      setMediaUploadError(validationError);
+      return;
+    }
+
+    // Si pasa las validaciones, se procede a subir el video
+    setMediaUploadError('');
+    uploadMedio.mutate({ id, mediaType: 'video', files: [videoNuevo] });
+  };
 
   useEffect(() => {
     if (inmueble) {
@@ -260,13 +370,151 @@ export function FormUpdateInmueble({ id }) {
                   color="danger"
                   size="sm"
                   className="w-100 mt-2"
-                  disabled={deleteMedio.isPending}
+                  disabled={deleteMedio.isPending || uploadMedio.isPending}
                   onClick={() => deleteMedio.mutate(medio.id)}
                 >
                   Eliminar {medio.mediaType === 'video' ? 'video' : 'imagen'}
                 </CButton>
               </div>
             ))}
+          </div>
+          <div className="mt-4 border-top pt-3">
+            <p className="mb-2">
+              Imágenes: {cantidadImagenes}/{MAX_IMAGES} · Videos: {cantidadVideos}/1
+            </p>
+            <div className="mb-3">
+              <CFormLabel htmlFor="nuevasImagenes">
+                Agregar imágenes (JPG, PNG o WebP; máximo 2 MB cada una)
+              </CFormLabel>
+              <CFormInput
+                ref={imageInputRef}
+                type="file"
+                id="nuevasImagenes"
+                accept=".jpg,.jpeg,.png,.webp"
+                multiple
+                disabled={
+                  Boolean(mediosError) ||
+                  mediosLoading ||
+                  imagenesDisponibles === 0 ||
+                  deleteMedio.isPending ||
+                  uploadMedio.isPending
+                }
+                onChange={handleNewImagesChange}
+              />
+              {imagenesNuevas.length > 0 && (
+                <ul className="list-group mt-2">
+                  {imagenesNuevas.map((imagen, index) => (
+                    <li
+                      key={`${imagen.name}-${imagen.lastModified}-${index}`}
+                      className="list-group-item d-flex justify-content-between align-items-center gap-2"
+                    >
+                      <span className="text-truncate">{imagen.name}</span>
+                      <CButton
+                        type="button"
+                        color="danger"
+                        variant="outline"
+                        size="sm"
+                        disabled={uploadMedio.isPending}
+                        onClick={() => handleRemoveNewImage(index)}
+                      >
+                        Quitar
+                      </CButton>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {imagenesNuevas.length > 0 && (
+                <CButton
+                  type="button"
+                  color="primary"
+                  className="mt-2"
+                  disabled={
+                    Boolean(mediosError) ||
+                    uploadMedio.isPending ||
+                    deleteMedio.isPending ||
+                    mediosLoading ||
+                    Boolean(mediaUploadError)
+                  }
+                  onClick={handleUploadMedia}
+                >
+                  {uploadMedio.isPending ? 'Subiendo archivo...' : 'Subir imágenes'}
+                </CButton>
+              )}
+              {imagenesDisponibles === 0 && (
+                <small className="text-body-secondary">
+                  Ya se alcanzó el límite de imágenes. Eliminá alguna para liberar espacio.
+                </small>
+              )}
+            </div>
+            <div className="mb-3">
+              <CFormLabel htmlFor="nuevoVideo">
+                Agregar video (MP4; máximo 15 MB)
+              </CFormLabel>
+              <CFormInput
+                ref={videoInputRef}
+                type="file"
+                id="nuevoVideo"
+                accept="video/mp4,.mp4"
+                disabled={
+                  Boolean(mediosError) ||
+                  mediosLoading ||
+                  cantidadVideos > 0 ||
+                  deleteMedio.isPending ||
+                  uploadMedio.isPending
+                }
+                onChange={handleNewVideoChange}
+              />
+              {cantidadVideos > 0 && (
+                <small className="text-body-secondary">
+                  Ya se alcanzó el límite de videos. Eliminá el video actual para reemplazarlo.
+                </small>
+              )}
+              {videoNuevo && (
+                <>
+                  <div className="d-flex justify-content-between align-items-center gap-2 mt-2">
+                    <span className="text-truncate">{videoNuevo.name}</span>
+                    <CButton
+                      type="button"
+                      color="danger"
+                      variant="outline"
+                      size="sm"
+                      disabled={uploadMedio.isPending || deleteMedio.isPending}
+                      onClick={() => {
+                        setVideoNuevo(null);
+                        setMediaUploadError(validateImages(imagenesNuevas, imagenesDisponibles));
+                        if (videoInputRef.current) videoInputRef.current.value = '';
+                      }}
+                    >
+                      Quitar
+                    </CButton>
+                  </div>
+                  <CButton
+                    type="button"
+                    color="primary"
+                    className="mt-2 d-block"
+                    disabled={
+                      Boolean(mediosError) ||
+                      uploadMedio.isPending ||
+                      deleteMedio.isPending ||
+                      mediosLoading ||
+                      Boolean(mediaUploadError)
+                    }
+                    onClick={handleUploadVideo}
+                  >
+                    {uploadMedio.isPending ? 'Subiendo archivo...' : 'Subir video'}
+                  </CButton>
+                </>
+              )}
+            </div>
+            {mediaUploadError && (
+              <p className="text-danger" role="alert">{mediaUploadError}</p>
+            )}
+            {uploadMedio.isError && (
+              <p className="text-danger" role="alert">
+                No se pudo subir el archivo:{' '}
+                {uploadMedio.error?.response?.data?.message || uploadMedio.error.message}
+              </p>
+            )}
           </div>
         </section>
 

@@ -18,48 +18,14 @@ import {
   CModalTitle,
   CModalFooter,
 } from '@coreui/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { usePropietarios } from '../../hooks/propietarios.hooks';
 import { useTipoServicios } from '../../hooks/tipoServicio.hooks';
 import { useLocalidades } from '../../hooks/localidades.hooks';
-
-const MAX_IMAGES = 8;
-const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
-const MAX_VIDEO_SIZE = 15 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-
-const validateImages = (files) => {
-  if (files.length > MAX_IMAGES) {
-    return `Se permiten hasta ${MAX_IMAGES} imágenes por inmueble.`;
-  }
-  if (
-    files.some(
-      (file) =>
-        !ALLOWED_IMAGE_TYPES.includes(file.type) ||
-        !/\.(jpe?g|png|webp)$/i.test(file.name),
-    )
-  ) {
-    return 'Las imágenes deben estar en formato JPG, PNG o WebP.';
-  }
-  if (files.some((file) => file.size > MAX_IMAGE_SIZE)) {
-    return 'Cada imagen debe pesar como máximo 2 MB.';
-  }
-  return '';
-};
-
-const validateVideo = (file) => {
-  if (!file) return '';
-  if (file.type !== 'video/mp4' || !/\.mp4$/i.test(file.name)) {
-    return 'El video debe estar en formato MP4.';
-  }
-  if (file.size > MAX_VIDEO_SIZE) {
-    return 'El video debe pesar como máximo 15 MB.';
-  }
-  return '';
-};
+import { MAX_IMAGES, validateImages, validateVideo } from './inmuebleMedia';
 
 const addInmuebleApi = async ({ formData, imagenes, video }) => {
   const PATH = 'http://localhost:3000/api/inmuebles';
@@ -161,6 +127,8 @@ export default function FormCrearInmueble() {
   const [imagenes, setImagenes] = useState([]);
   const [video, setVideo] = useState(null);
   const [mediaError, setMediaError] = useState('');
+  const imageInputRef = useRef(null); // Referencia al input de imágenes para poder resetearlo
+  const videoInputRef = useRef(null); // Referencia al input de imágenes para poder resetearlo
   const { mutate, error } = useMutation({
     mutationFn: addInmuebleApi,
     onSuccess: (data) => {
@@ -245,18 +213,37 @@ export default function FormCrearInmueble() {
     mutate({ formData: baseData, imagenes, video });
   };
 
+  // Funciones para manejar cambios en los inputs de archivos y validaciones
+  // Maneja la selección de nuevas imágenes (Hace las validaciones que corresponden)
   const handleImagesChange = (e) => {
-    const files = Array.from(e.target.files || []);
-    const validationError = validateImages(files);
+    //Armamos un array con las imágenes actuales y las nuevas seleccionadas
+    const files = [...imagenes, ...Array.from(e.target.files || [])];
+    const validationError = validateImages(files) || validateVideo(video);
     setMediaError(validationError);
     setImagenes(files);
+    e.target.value = '';
   };
 
+  // Maneja la eliminación de una imagen seleccionada antes de subirla
+  const handleRemoveImage = (indexToRemove) => {
+    const files = imagenes.filter((_, index) => index !== indexToRemove);
+    setImagenes(files);
+    setMediaError(validateImages(files) || validateVideo(video));
+    if (imageInputRef.current) imageInputRef.current.value = '';
+  };
+  // Maneja la selección de nuevos videos (Hace las validaciones que corresponden)
   const handleVideoChange = (e) => {
     const file = e.target.files?.[0] || null;
-    const validationError = validateVideo(file);
+    const validationError = validateImages(imagenes) || validateVideo(file);
     setMediaError(validationError);
     setVideo(file);
+    e.target.value = '';
+  };
+  // Maneja la eliminación de un video antes de subirlo
+  const handleRemoveVideo = () => {
+    setVideo(null);
+    setMediaError(validateImages(imagenes));
+    if (videoInputRef.current) videoInputRef.current.value = '';
   };
 
   const handleChange = (e) => {
@@ -650,22 +637,66 @@ export default function FormCrearInmueble() {
               </Seccion>
             )}
             <Seccion titulo="Imágenes y video">
-              <Campo id="imagen" label="Imágenes (hasta 8, 2 MB cada una)" col={12}>
+              <Campo
+                id="imagen"
+                label={`Imágenes (hasta ${MAX_IMAGES}, 2 MB cada una)`}
+                col={12}
+              >
                 <CFormInput
                   type="file"
                   id="imagen"
                   accept=".jpg,.jpeg,.png,.webp"
                   multiple
+                  ref={imageInputRef}
                   onChange={handleImagesChange}
                 />
+                <small className="text-body-secondary">
+                  Formatos válidos: JPG, PNG y WebP.
+                </small>
+                {imagenes.length > 0 && (
+                  <ul className="list-group mt-2">
+                    {imagenes.map((imagen, index) => (
+                      <li
+                        key={`${imagen.name}-${imagen.lastModified}-${index}`}
+                        className="list-group-item d-flex justify-content-between align-items-center gap-2"
+                      >
+                        <span className="text-truncate">{imagen.name}</span>
+                        <CButton
+                          type="button"
+                          color="danger"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleRemoveImage(index)}
+                        >
+                          Quitar
+                        </CButton>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </Campo>
               <Campo id="video" label="Video opcional (MP4, hasta 15 MB)" col={12}>
                 <CFormInput
+                  ref={videoInputRef}
                   type="file"
                   id="video"
                   accept="video/mp4,.mp4"
                   onChange={handleVideoChange}
                 />
+                {video && (
+                  <div className="d-flex justify-content-between align-items-center gap-2 mt-2">
+                    <span className="text-truncate">{video.name}</span>
+                    <CButton
+                      type="button"
+                      color="danger"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleRemoveVideo}
+                    >
+                      Quitar
+                    </CButton>
+                  </div>
+                )}
               </Campo>
               {mediaError && (
                 <CCol xs={12}>
