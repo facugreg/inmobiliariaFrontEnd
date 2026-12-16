@@ -21,7 +21,6 @@ import { TipoServicio } from './pages/admin/tipoServicio/TipoServicio';
 import { AddTipoServicio } from './pages/admin/tipoServicio/AddTipoServicio.jsx';
 import { UpdateTipoServicio } from './pages/admin/tipoServicio/UpdateTipoServicio.jsx';
 import Inmuebles from './pages/admin/inmueble/Inmuebles.jsx';
-import DeleteInmueble from './pages/admin/inmueble/deleteInmueble.jsx';
 import AddInmueble from './pages/admin/inmueble/addInmueble.jsx';
 import UpdateInmueble from './pages/admin/inmueble/updateInmueble.jsx';
 import Propietarios from './pages/admin/propietario/Propietarios.jsx';
@@ -135,12 +134,6 @@ function App() {
             path="/Inmuebles"
             element={
               user?.rol === 'admin' ? <Inmuebles /> : <Navigate to="/" />
-            }
-          />
-          <Route
-            path="/deleteInmueble/:id"
-            element={
-              user?.rol === 'admin' ? <DeleteInmueble /> : <Navigate to="/" />
             }
           />
           <Route

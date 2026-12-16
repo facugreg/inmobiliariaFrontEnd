@@ -4,12 +4,17 @@ import { Buscador } from '../../../components/Buscador';
 import Lista from '../../../components/partsLists/Lista';
 import { EncabezadoLista } from '../../../components/partsLists/EncabezadoLista';
 import { useState } from 'react';
-import useInmuebles from './getInmuebles';
+import useInmuebles, { useDeleteInmueble } from './getInmuebles';
 import { Filtro } from '../../../components/Filtro';
 import { useLocalidades } from '../../../hooks/localidades.hooks';
+import ModalEliminar from '../../../components/modals/ModalEliminar.jsx';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 export default function Inmuebles() {
   const navigate = useNavigate();
+  const [visibleEliminar, setVisibleEliminar] = useState(false);
+  const [idInmueble, setIdInmueble] = useState(null);
   const [tipoInmueble, setTipoInmueble] = useState('');
   const [localidad, setLocalidad] = useState('');
   const [search, setCalleFiltro] = useState('');
@@ -24,6 +29,7 @@ export default function Inmuebles() {
     query,
   });
   const { localidades } = useLocalidades();
+  const { mutate: deleteInmueble } = useDeleteInmueble();
 
   const opcionesLocalidades = localidades
     ? [
@@ -54,9 +60,20 @@ export default function Inmuebles() {
     navigate(`/updateInmueble/${id}`);
   };
 
-  const deleteInmueble = (id) => {
-    console.log('por modificar Inmueble');
-    navigate(`/deleteInmueble/${id}`);
+  const handleDelete = (id) => {
+    setIdInmueble(id);
+    setVisibleEliminar(true);
+  };
+
+  const handleConfirmDelete = () => {
+    deleteInmueble(idInmueble, {
+      onSuccess: () => {setVisibleEliminar(false)
+      },
+      onError: (error) => {
+        console.error('Error al eliminar el inmueble:', error);
+        toast.error('No se pudo eliminar el inmueble');
+      },
+    });
   };
 
   if (isLoading) {
@@ -116,7 +133,7 @@ export default function Inmuebles() {
 
         <Lista
           items={inmuebles}
-          onDelete={deleteInmueble}
+          onDelete={handleDelete}
           onEdit={updateInmueble}
           columns={[
             { key: 'direccionCalle', size: '2' },
@@ -124,6 +141,20 @@ export default function Inmuebles() {
             { key: 'localidad', size: '3' },
           ]}
         ></Lista>
+        <ModalEliminar
+          visibleEliminar={visibleEliminar}
+          setVisibleEliminar={setVisibleEliminar}
+          handleConfirm={handleConfirmDelete}
+          titulo="inmueble"
+        />
+        <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          hideProgressBar={false}
+          newestOnTop={true}
+          closeOnClick
+          pauseOnHover
+        />
       </CContainer>
     </>
   );

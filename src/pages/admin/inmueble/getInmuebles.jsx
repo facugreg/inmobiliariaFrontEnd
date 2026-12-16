@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 
 const PATH = 'http://localhost:3000/api/inmuebles';
@@ -38,6 +38,22 @@ function useInmuebles({ tipoInmueble, query, ...filtros } = {}) {
     error,
     isLoading,
   };
+}
+
+// Función para eliminar un inmueble por su ID
+export function useDeleteInmueble() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id) => {
+      const response = await axios.delete(`${PATH}/${id}`, {
+        withCredentials: true,
+      });
+      return response.data.data;
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['inmuebles'] }),
+  });
 }
 
 export default useInmuebles;
