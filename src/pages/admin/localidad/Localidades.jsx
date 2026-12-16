@@ -44,6 +44,8 @@ export default function Localidades() {
     deleteLocalidad(idLocalidad, {
       onSuccess: () => {
         setVisibleEliminar(false);
+        //mostrar mensaje de éxito
+        toast.success('Localidad eliminada correctamente');
       },
       onError: (error) => {
         console.error('Error al eliminar la localidad:', error);

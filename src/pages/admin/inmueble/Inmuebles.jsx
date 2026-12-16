@@ -68,6 +68,8 @@ export default function Inmuebles() {
   const handleConfirmDelete = () => {
     deleteInmueble(idInmueble, {
       onSuccess: () => {setVisibleEliminar(false)
+                    //mostrar mensaje de éxito
+                    toast.success('Inmueble eliminado correctamente');
       },
       onError: (error) => {
         console.error('Error al eliminar el inmueble:', error);

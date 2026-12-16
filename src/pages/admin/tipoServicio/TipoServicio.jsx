@@ -44,6 +44,8 @@ export function TipoServicio() {
     deleteTipoServicio(idTipo, {
       onSuccess: () => {
         setVisibleEliminar(false);
+        //mostrar mensaje de éxito
+        toast.success('Tipo de servicio eliminado correctamente');
       },
       onError: (error) => {
         console.error('Error al eliminar el tipo de servicio:', error);

@@ -44,6 +44,8 @@ export default function Propietarios() {
     deletePropietario(idPropietario, {
       onSuccess: () => {
         setVisibleEliminar(false);
+        //mostrar mensaje de éxito
+        toast.success('Propietario eliminado correctamente');
       },
       onError: (error) => {
         console.error('Error al eliminar el propietario:', error);
