@@ -14,8 +14,26 @@ import {
 import FormSubmitButton from './FormSubmitButton';
 
 
-const updateInmuebleApi = async ({ id, formData }) => {
+const updateInmuebleApi = async ({ id, formData, mediaIdsToDelete }) => {
   const response = await axios.put(`http://localhost:3000/api/inmuebles/${id}`, formData, {withCredentials: true});
+
+  const deletedMediaIds = [];
+  for (const mediaId of mediaIdsToDelete) {
+    try {
+      await axios.delete(`http://localhost:3000/api/imagenes/${mediaId}`, {
+        withCredentials: true,
+      });
+      deletedMediaIds.push(mediaId);
+    } catch (error) {
+      if (error.response?.status === 404) {
+        deletedMediaIds.push(mediaId);
+        continue;
+      }
+      error.deletedMediaIds = deletedMediaIds;
+      throw error;
+    }
+  }
+
   return response.data?.data ?? response.data;
 };
 
@@ -24,9 +42,6 @@ const getMediosApi = async (id) => {
   return response.data?.data ?? [];
 };
 
-const deleteMedioApi = async (mediaId) => {
-  await axios.delete(`http://localhost:3000/api/imagenes/${mediaId}`, { withCredentials: true });
-};
 //Funcion para subir imagenes y videos --> Toma id del inmueble, tipo de medio (imagen o video) y los archivos a subir
 //Luego hace un POST para subir los archivos al inmueble
 const uploadMedioApi = async ({ id, mediaType, files }) => {
@@ -74,6 +89,7 @@ export function FormUpdateInmueble({ id }) {
   const [imagenesNuevas, setImagenesNuevas] = useState([]);
   const [videoNuevo, setVideoNuevo] = useState(null);
   const [mediaUploadError, setMediaUploadError] = useState('');
+  const [mediosAEliminar, setMediosAEliminar] = useState([]);
   const submitLockRef = useRef(false);
   // Referencias a los inputs de archivos para poder resetearlos después de subir o quitar archivos
   const imageInputRef = useRef(null);
@@ -88,13 +104,6 @@ export function FormUpdateInmueble({ id }) {
     queryFn: () => getMediosApi(id),
     enabled: Boolean(id),
   });
-  const deleteMedio = useMutation({
-    mutationFn: deleteMedioApi,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['inmueble', id, 'medios'] });
-    },
-  });
-
   // Mutación para subir imágenes o videos
   const uploadMedio = useMutation({
     mutationFn: uploadMedioApi,
@@ -128,10 +137,16 @@ export function FormUpdateInmueble({ id }) {
 })).sort((a, b) => a.label.localeCompare(b.label)) || [];
 
   // Calcular la cantidad de imágenes y videos actuales para determinar cuántos más se pueden subir
-  const cantidadImagenes = medios.filter(
+  const mediosVisibles = medios.filter(
+    (medio) => !mediosAEliminar.includes(medio.id),
+  );
+  const mediosPendientes = medios.filter((medio) =>
+    mediosAEliminar.includes(medio.id),
+  );
+  const cantidadImagenes = mediosVisibles.filter(
     (medio) => medio.mediaType !== 'video',
   ).length;
-  const cantidadVideos = medios.filter(
+  const cantidadVideos = mediosVisibles.filter(
     (medio) => medio.mediaType === 'video',
   ).length;
   const imagenesDisponibles = Math.max(0, MAX_IMAGES - cantidadImagenes);
@@ -238,12 +253,22 @@ export function FormUpdateInmueble({ id }) {
   const { mutate, isError, error, isPending } = useMutation({
     mutationFn: updateInmuebleApi,
     onSuccess: () => {
-      queryClient.invalidateQueries(['inmueble', id]);
+      queryClient.invalidateQueries({ queryKey: ['inmueble', id] });
+      queryClient.invalidateQueries({ queryKey: ['inmueble', id, 'medios'] });
+      setMediosAEliminar([]);
       setShowModal(true);
     },
     onError: (err) => {
       console.error('Error completo:', err);
       console.error('Respuesta del servidor:', err.response?.data);
+      if (err.deletedMediaIds?.length) {
+        setMediosAEliminar((current) =>
+          current.filter((mediaId) => !err.deletedMediaIds.includes(mediaId)),
+        );
+        queryClient.invalidateQueries({
+          queryKey: ['inmueble', id, 'medios'],
+        });
+      }
     },
     onSettled: () => {
       submitLockRef.current = false;
@@ -317,7 +342,7 @@ export function FormUpdateInmueble({ id }) {
 
     console.log('Enviando:', dataToSend);
     submitLockRef.current = true;
-    mutate({ id, formData: dataToSend }); 
+    mutate({ id, formData: dataToSend, mediaIdsToDelete: mediosAEliminar });
   };
 
   if (isLoading) return <p>Cargando datos...</p>;
@@ -347,14 +372,9 @@ export function FormUpdateInmueble({ id }) {
               No se pudieron cargar los medios: {mediosError.message}
             </p>
           )}
-          {deleteMedio.isError && (
-            <p className="text-danger">
-              No se pudo eliminar el archivo: {deleteMedio.error.message}
-            </p>
-          )}
-          {!mediosLoading && medios.length === 0 && <p>Este inmueble no tiene archivos asociados.</p>}
+          {!mediosLoading && mediosVisibles.length === 0 && mediosPendientes.length === 0 && <p>Este inmueble no tiene archivos asociados.</p>}
           <div className="d-flex flex-wrap gap-3">
-            {medios.map((medio) => (
+            {mediosVisibles.map((medio) => (
               <div key={medio.id} className="border rounded p-2" style={{ width: '180px' }}>
                 {medio.mediaType === 'video' ? (
                   <video
@@ -377,14 +397,51 @@ export function FormUpdateInmueble({ id }) {
                   color="danger"
                   size="sm"
                   className="w-100 mt-2"
-                  disabled={deleteMedio.isPending || uploadMedio.isPending}
-                  onClick={() => deleteMedio.mutate(medio.id)}
+                  disabled={uploadMedio.isPending || isPending}
+                  onClick={() =>
+                    setMediosAEliminar((current) =>
+                      current.includes(medio.id)
+                        ? current
+                        : [...current, medio.id],
+                    )
+                  }
                 >
-                  Eliminar {medio.mediaType === 'video' ? 'video' : 'imagen'}
+                  Marcar para eliminar {medio.mediaType === 'video' ? 'video' : 'imagen'}
                 </CButton>
               </div>
             ))}
           </div>
+          {mediosPendientes.length > 0 && (
+            <div className="alert alert-warning mt-3 mb-0" role="status">
+              <p className="mb-2">Se eliminarán al guardar:</p>
+              <ul className="list-group">
+                {mediosPendientes.map((medio) => (
+                  <li
+                    key={medio.id}
+                    className="list-group-item d-flex justify-content-between align-items-center gap-2"
+                  >
+                    <span>
+                      {medio.mediaType === 'video' ? 'Video' : 'Imagen'} {medio.id}
+                    </span>
+                    <CButton
+                      type="button"
+                      color="secondary"
+                      variant="outline"
+                      size="sm"
+                      disabled={isPending}
+                      onClick={() =>
+                        setMediosAEliminar((current) =>
+                          current.filter((mediaId) => mediaId !== medio.id),
+                        )
+                      }
+                    >
+                      Deshacer
+                    </CButton>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="mt-4 border-top pt-3">
             <p className="mb-2">
               Imágenes: {cantidadImagenes}/{MAX_IMAGES} · Videos: {cantidadVideos}/1
@@ -403,8 +460,9 @@ export function FormUpdateInmueble({ id }) {
                   Boolean(mediosError) ||
                   mediosLoading ||
                   imagenesDisponibles === 0 ||
-                  deleteMedio.isPending ||
-                  uploadMedio.isPending
+                  mediosAEliminar.length > 0 ||
+                  uploadMedio.isPending ||
+                  isPending
                 }
                 onChange={handleNewImagesChange}
               />
@@ -421,7 +479,7 @@ export function FormUpdateInmueble({ id }) {
                         color="danger"
                         variant="outline"
                         size="sm"
-                        disabled={uploadMedio.isPending}
+                        disabled={uploadMedio.isPending || isPending}
                         onClick={() => handleRemoveNewImage(index)}
                       >
                         Quitar
@@ -438,8 +496,9 @@ export function FormUpdateInmueble({ id }) {
                   disabled={
                     Boolean(mediosError) ||
                     uploadMedio.isPending ||
-                    deleteMedio.isPending ||
+                    mediosAEliminar.length > 0 ||
                     mediosLoading ||
+                    isPending ||
                     Boolean(mediaUploadError)
                   }
                   onClick={handleUploadMedia}
@@ -466,8 +525,9 @@ export function FormUpdateInmueble({ id }) {
                   Boolean(mediosError) ||
                   mediosLoading ||
                   cantidadVideos > 0 ||
-                  deleteMedio.isPending ||
-                  uploadMedio.isPending
+                  mediosAEliminar.length > 0 ||
+                  uploadMedio.isPending ||
+                  isPending
                 }
                 onChange={handleNewVideoChange}
               />
@@ -485,7 +545,7 @@ export function FormUpdateInmueble({ id }) {
                       color="danger"
                       variant="outline"
                       size="sm"
-                      disabled={uploadMedio.isPending || deleteMedio.isPending}
+                      disabled={uploadMedio.isPending || isPending}
                       onClick={() => {
                         setVideoNuevo(null);
                         setMediaUploadError(validateImages(imagenesNuevas, imagenesDisponibles));
@@ -502,8 +562,9 @@ export function FormUpdateInmueble({ id }) {
                     disabled={
                       Boolean(mediosError) ||
                       uploadMedio.isPending ||
-                      deleteMedio.isPending ||
+                      mediosAEliminar.length > 0 ||
                       mediosLoading ||
+                      isPending ||
                       Boolean(mediaUploadError)
                     }
                     onClick={handleUploadVideo}
@@ -857,6 +918,7 @@ export function FormUpdateInmueble({ id }) {
                 type="button" 
                 color="secondary" 
                 className="mt-3" 
+                disabled={isPending}
                 onClick={() => navigate('/inmuebles')}
               >
                 Cancelar
