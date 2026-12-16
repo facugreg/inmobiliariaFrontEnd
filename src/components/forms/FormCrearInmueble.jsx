@@ -26,6 +26,7 @@ import { usePropietarios } from '../../hooks/propietarios.hooks';
 import { useTipoServicios } from '../../hooks/tipoServicio.hooks';
 import { useLocalidades } from '../../hooks/localidades.hooks';
 import { MAX_IMAGES, validateImages, validateVideo } from './inmuebleMedia';
+import FormSubmitButton from './FormSubmitButton';
 
 const addInmuebleApi = async ({ formData, imagenes, video }) => {
   const PATH = 'http://localhost:3000/api/inmuebles';
@@ -129,7 +130,9 @@ export default function FormCrearInmueble() {
   const [mediaError, setMediaError] = useState('');
   const imageInputRef = useRef(null); // Referencia al input de imágenes para poder resetearlo
   const videoInputRef = useRef(null); // Referencia al input de imágenes para poder resetearlo
-  const { mutate, error } = useMutation({
+  const submitLockRef = useRef(false); // Bloquea el submit hasta que la mutación termine
+  // useMutation para crear un inmueble y subir sus medios
+  const { mutate, error, isPending } = useMutation({
     mutationFn: addInmuebleApi,
     onSuccess: (data) => {
       queryClient.invalidateQueries(['inmuebles']);
@@ -138,6 +141,9 @@ export default function FormCrearInmueble() {
     },
     onError: (err) => {
       console.error(err);
+    },
+    onSettled: () => {
+      submitLockRef.current = false;
     },
   });
 
@@ -167,6 +173,7 @@ export default function FormCrearInmueble() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (submitLockRef.current || isPending) return;
 
     const fileError = validateImages(imagenes) || validateVideo(video);
     if (fileError) {
@@ -209,7 +216,8 @@ export default function FormCrearInmueble() {
       baseData.nroParcela = Number(formData.nroParcela);
       baseData.zonificacion = formData.zonificacion;
     }
-
+    // Bloqueamos el submit hasta que la mutación termine
+    submitLockRef.current = true;
     mutate({ formData: baseData, imagenes, video });
   };
 
@@ -722,9 +730,14 @@ export default function FormCrearInmueble() {
               >
                 Cancelar
               </CButton>
-              <CButton type="submit" color="primary" className="px-4">
+              <FormSubmitButton
+                type="submit"
+                color="primary"
+                className="px-4"
+                loading={isPending}
+              >
                 Guardar
-              </CButton>
+              </FormSubmitButton>
             </div>
           </CForm>
 

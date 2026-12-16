@@ -11,6 +11,7 @@ import {
   validateImages,
   validateVideo,
 } from './inmuebleMedia';
+import FormSubmitButton from './FormSubmitButton';
 
 
 const updateInmuebleApi = async ({ id, formData }) => {
@@ -73,6 +74,7 @@ export function FormUpdateInmueble({ id }) {
   const [imagenesNuevas, setImagenesNuevas] = useState([]);
   const [videoNuevo, setVideoNuevo] = useState(null);
   const [mediaUploadError, setMediaUploadError] = useState('');
+  const submitLockRef = useRef(false);
   // Referencias a los inputs de archivos para poder resetearlos después de subir o quitar archivos
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
@@ -233,7 +235,7 @@ export function FormUpdateInmueble({ id }) {
     }
   }, [inmueble]);
 
-  const { mutate, isError, error } = useMutation({
+  const { mutate, isError, error, isPending } = useMutation({
     mutationFn: updateInmuebleApi,
     onSuccess: () => {
       queryClient.invalidateQueries(['inmueble', id]);
@@ -242,7 +244,10 @@ export function FormUpdateInmueble({ id }) {
     onError: (err) => {
       console.error('Error completo:', err);
       console.error('Respuesta del servidor:', err.response?.data);
-    }
+    },
+    onSettled: () => {
+      submitLockRef.current = false;
+    },
   });
 
   const handleChange = (e) => {
@@ -266,6 +271,7 @@ export function FormUpdateInmueble({ id }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (submitLockRef.current || isPending) return;
     
     // CLAVE: Empezamos con TODOS los datos del inmueble original
     // y solo sobreescribimos los campos editables
@@ -310,6 +316,7 @@ export function FormUpdateInmueble({ id }) {
     }
 
     console.log('Enviando:', dataToSend);
+    submitLockRef.current = true;
     mutate({ id, formData: dataToSend }); 
   };
 
@@ -856,9 +863,14 @@ export function FormUpdateInmueble({ id }) {
               </CButton>
             </CCol>
             <CCol xs="auto">
-              <CButton type="submit" color="primary" className="mt-3">
+              <FormSubmitButton
+                type="submit"
+                color="primary"
+                className="mt-3"
+                loading={isPending}
+              >
                 Guardar Cambios
-              </CButton>
+              </FormSubmitButton>
             </CCol>
           </CRow>
         </CForm>
