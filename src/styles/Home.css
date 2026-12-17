@@ -1,0 +1,175 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap');
+
+/* Paleta (se mantiene la gama violeta original)
+   --hu-violeta:       #480a48  (violeta profundo, el que ya usabas)
+   --hu-violeta-claro: #f4ecf4  (violeta al 10% sobre blanco)
+   --hu-texto:         #1d1020
+*/
+.hu-page {
+  --hu-violeta: #480a48;
+  --hu-violeta-claro: #f4ecf4;
+  --hu-texto: #1d1020;
+  font-family: 'Poppins', system-ui, sans-serif;
+  color: var(--hu-texto);
+}
+
+/* ---------- HERO ---------- */
+.hu-hero {
+  position: relative;
+  min-height: 90vh;
+  min-height: 90svh;
+  /* evita saltos por la barra del navegador en móvil */
+  display: flex;
+  align-items: center;
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+}
+
+.hu-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg,
+      rgba(40, 5, 40, 0.8) 0%,
+      rgba(40, 5, 40, 0.45) 55%,
+      rgba(40, 5, 40, 0.2) 100%);
+}
+
+.hu-hero__content {
+  position: relative;
+  /* queda por encima del overlay */
+  padding-top: 4rem;
+  padding-bottom: 4rem;
+}
+
+.hu-hero__title {
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-size: clamp(2.4rem, 7vw, 5.2rem);
+  margin: 0 0 2rem;
+}
+
+.hu-hero__title span {
+  display: block;
+}
+
+.hu-hero__title span+span {
+  font-weight: 300;
+}
+
+.hu-btn {
+  font-family: inherit;
+  font-weight: 500;
+  padding: 0.85rem 2.2rem;
+  border-radius: 999px;
+}
+
+/* En pantallas chicas el texto se centra */
+@media (max-width: 575.98px) {
+  .hu-hero__content {
+    text-align: center;
+  }
+}
+
+/* ---------- ACERCA DE ---------- */
+.hu-about {
+  padding: clamp(3rem, 8vw, 6rem) 0;
+}
+
+.hu-about__title {
+  font-weight: 500;
+  font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+  letter-spacing: -0.01em;
+  margin-bottom: 1.5rem;
+}
+
+.hu-about__lead {
+  font-weight: 300;
+  font-size: clamp(1.15rem, 2vw, 1.6rem);
+  line-height: 1.7;
+  margin-bottom: 1.5rem;
+}
+
+.hu-about__lead strong {
+  font-weight: 500;
+  color: var(--hu-violeta);
+}
+
+.hu-about__text {
+  font-size: 1rem;
+  line-height: 1.8;
+  max-width: 62ch;
+}
+
+.hu-about__slogan {
+  margin-top: 2rem;
+  font-weight: 500;
+  font-style: italic;
+  font-size: 1.25rem;
+  color: var(--hu-violeta);
+}
+
+/* ---------- POR QUÉ ELEGIRNOS ---------- */
+.hu-why {
+  background: var(--hu-violeta);
+  color: #fff;
+  padding: clamp(3rem, 8vw, 6rem) 0;
+}
+
+.hu-why__title {
+  font-weight: 500;
+  font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+  letter-spacing: -0.01em;
+  margin-bottom: 0.5rem;
+}
+
+.hu-why__subtitle {
+  font-weight: 300;
+  font-size: 1.15rem;
+  opacity: 0.85;
+  margin-bottom: 3rem;
+}
+
+.hu-why__item {
+  padding: 0 0 2rem;
+}
+
+.hu-why__item h3 {
+  font-weight: 500;
+  font-size: 1.3rem;
+  margin-bottom: 0.75rem;
+}
+
+.hu-why__item p {
+  font-weight: 300;
+  line-height: 1.75;
+  opacity: 0.9;
+  margin: 0;
+}
+
+/* Líneas verticales entre columnas solo en pantallas medianas en adelante */
+@media (min-width: 768px) {
+  .hu-why__item {
+    padding: 0 2rem;
+    border-left: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .hu-why__item:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* Separadores horizontales en móvil */
+@media (max-width: 767.98px) {
+  .hu-why__item {
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
+    padding-top: 1.75rem;
+  }
+}
+
+.hu-why__cta {
+  margin-top: 3rem;
+}
