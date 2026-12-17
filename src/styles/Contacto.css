@@ -1,0 +1,123 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap');
+
+/* Misma gama de la Home.
+   El fondo es el violeta de marca (#480a48) muy diluido: se siente
+   parte de la paleta pero es claro y no cansa la vista. */
+.hu-contact {
+  --hu-violeta: #480a48;
+  --hu-fondo: #f6f0f6;
+  --hu-linea: rgba(72, 10, 72, 0.18);
+  --hu-texto: #2a1a2c;
+  font-family: 'Poppins', system-ui, sans-serif;
+  color: var(--hu-texto);
+  background: var(--hu-fondo);
+  padding: clamp(2.5rem, 7vw, 5rem) 0;
+}
+
+/* ---------- Títulos ---------- */
+.hu-contact__title {
+  font-weight: 500;
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.01em;
+  color: var(--hu-violeta);
+  margin-bottom: clamp(2rem, 5vw, 3.5rem);
+}
+
+.hu-section-title {
+  font-weight: 500;
+  font-size: clamp(1.3rem, 2.2vw, 1.6rem);
+  color: var(--hu-violeta);
+  margin-bottom: 1.5rem;
+}
+
+/* Los componentes no llevan relleno: toman el color del fondo */
+.hu-info,
+.hu-form {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  --cui-card-bg: transparent;
+}
+
+/* ---------- Datos de contacto ---------- */
+.hu-info__rows {
+  margin: 0 0 2.5rem;
+}
+
+.hu-info__rows>div {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.15rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--hu-linea);
+}
+
+.hu-info__rows dt {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+}
+
+.hu-info__rows dt .icon {
+  margin-right: 0.6rem;
+  color: var(--hu-violeta);
+}
+
+.hu-info__rows dd {
+  margin: 0;
+  font-weight: 300;
+  overflow-wrap: anywhere;
+  /* el email largo no rompe el layout en móvil */
+}
+
+/* Desde sm: etiqueta a la izquierda, valor a la derecha, como en la inspiración */
+@media (min-width: 576px) {
+  .hu-info__rows>div {
+    grid-template-columns: 11rem 1fr;
+    gap: 1rem;
+    align-items: baseline;
+  }
+}
+
+.hu-info__social {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.hu-info__social .btn {
+  color: var(--hu-violeta);
+  background: rgba(72, 10, 72, 0.08);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+}
+
+.hu-info__social .btn:hover,
+.hu-info__social .btn:focus-visible {
+  color: #fff;
+  background: var(--hu-violeta);
+}
+
+/* ---------- Formulario ---------- */
+.hu-form .form-label {
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.hu-form .form-control {
+  background: #fff;
+  border-color: var(--hu-linea);
+  border-radius: 0.6rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.hu-form .form-control:focus {
+  border-color: var(--hu-violeta);
+  box-shadow: 0 0 0 0.2rem rgba(72, 10, 72, 0.15);
+}
+
+.hu-form__nota {
+  font-size: 0.9rem;
+  font-weight: 300;
+  margin: 0 0 1.25rem;
+}

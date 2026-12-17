@@ -1,21 +1,24 @@
-import { CContainer, CCol, CRow } from "@coreui/react";
-import { FormContacto } from "../../components/forms/FormContacto.jsx";
-import { CardContacto } from "../../components/cards/CardContacto.jsx";
+import '../../styles/Contacto.css';
+import { CContainer, CCol, CRow } from '@coreui/react';
+import { FormContacto } from '../../components/forms/FormContacto.jsx';
+import { CardContacto } from '../../components/cards/CardContacto.jsx';
 
 export const Contacto = () => {
-
   return (
-    <>
-    <CContainer className="d-flex justify-content-center align-items-center p-4">
-      <CRow className="w-100">
-      <CCol lg={7} className="mb-4">
-    <FormContacto />
-      </CCol>
-      <CCol lg={5}>
-        <CardContacto className="mb-4" />
-      </CCol>
-      </CRow>
-    </CContainer>
-    </>
+    <section className="hu-contact">
+      <CContainer>
+        <h1 className="hu-contact__title">Contacto</h1>
+        {/* lg en adelante: datos a la izquierda y form a la derecha.
+            Debajo de lg: se apilan, primero los datos y después el form. */}
+        <CRow className="gy-5">
+          <CCol lg={5}>
+            <CardContacto />
+          </CCol>
+          <CCol lg={7}>
+            <FormContacto />
+          </CCol>
+        </CRow>
+      </CContainer>
+    </section>
   );
-}
+};

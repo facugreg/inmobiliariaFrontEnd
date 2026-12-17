@@ -5,9 +5,8 @@ export default function Footer() {
   return (
     <>
       <CRow
-        className="d-flex justify-content-center gx-0"
-        style={{ backgroundColor: 'lightgray' }}
-      >
+        className="d-flex justify-content-center gx-0 bg-light"
+    >
         <CCol xs={2} className="d-flex justify-content-center">
           <CButton>
             <CIcon icon={cibInstagram} />
@@ -22,8 +21,7 @@ export default function Footer() {
         </CCol>
       </CRow>
       <CRow
-        className=" d-flex justify-content-center gx-0"
-        style={{ backgroundColor: 'lightgray' }}
+        className=" d-flex justify-content-center gx-0 bg-light"
       >
         <CCol xs={12} className="text-center">
           <small>©2025 Nombre - Todos los derechos reservados</small>

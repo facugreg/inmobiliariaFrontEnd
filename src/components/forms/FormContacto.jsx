@@ -5,12 +5,9 @@ import {
   CFormInput,
   CFormTextarea,
   CButton,
-  CAlert,
   CCol,
   CRow,
   CCard,
-  CCardTitle,
-  CCardBody,
 } from '@coreui/react';
 import axios from 'axios';
 import { toast, ToastContainer } from 'react-toastify';
@@ -83,12 +80,13 @@ export function FormContacto() {
 
   return (
     <>
-      <CCard className="p-3 w-100 bg-light">
-        <CCardTitle>Contactanos para más información</CCardTitle>
+      <CCard className="hu-form">
+        <h2 className="hu-section-title">Contactanos para más información</h2>
 
-        <CCardBody>
-          <CForm onSubmit={handleSubmit}>
-            <CRow className="mb-3">
+        <CForm onSubmit={handleSubmit} noValidate>
+          {/* Nombre/apellido y email/teléfono: de a dos desde md, apilados en sm */}
+          <CRow className="gy-3 mb-3">
+            <CCol md={6}>
               <CFormLabel htmlFor="nombre">Nombre*</CFormLabel>
               <CFormInput
                 type="text"
@@ -97,13 +95,12 @@ export function FormContacto() {
                 value={formData.nombre}
                 onChange={handleChange}
                 invalid={!!errors.nombre}
-                className="bg-light"
               />
               {errors.nombre && (
                 <div className="text-danger">{errors.nombre}</div>
               )}
-            </CRow>
-            <CRow className="mb-3">
+            </CCol>
+            <CCol md={6}>
               <CFormLabel htmlFor="apellido">Apellido*</CFormLabel>
               <CFormInput
                 type="text"
@@ -112,13 +109,15 @@ export function FormContacto() {
                 value={formData.apellido}
                 onChange={handleChange}
                 invalid={!!errors.apellido}
-                className="bg-light"
               />
               {errors.apellido && (
                 <div className="text-danger">{errors.apellido}</div>
               )}
-            </CRow>
-            <CRow className="mb-3">
+            </CCol>
+          </CRow>
+
+          <CRow className="gy-3 mb-3">
+            <CCol md={6}>
               <CFormLabel htmlFor="email">Email*</CFormLabel>
               <CFormInput
                 type="email"
@@ -127,13 +126,12 @@ export function FormContacto() {
                 value={formData.email}
                 onChange={handleChange}
                 invalid={!!errors.email}
-                className="bg-light"
               />
               {errors.email && (
                 <div className="text-danger">{errors.email}</div>
               )}
-            </CRow>
-            <CRow className="mb-3">
+            </CCol>
+            <CCol md={6}>
               <CFormLabel htmlFor="telefono">Telefono*</CFormLabel>
               <CFormInput
                 type="text"
@@ -142,41 +140,41 @@ export function FormContacto() {
                 value={formData.telefono}
                 onChange={handleChange}
                 invalid={!!errors.telefono}
-                className="bg-light"
               />
               {errors.telefono && (
                 <div className="text-danger">{errors.telefono}</div>
               )}
-            </CRow>
+            </CCol>
+          </CRow>
 
-            <CRow></CRow>
-            <CRow className="mb-3">
-              <CFormLabel htmlFor="mensaje">Consulta*</CFormLabel>
-              <CFormTextarea
-                id="mensaje"
-                name="mensaje"
-                value={formData.mensaje}
-                onChange={handleChange}
-                rows={4}
-                invalid={!!errors.mensaje}
-                className="bg-light"
-              />
-              {errors.mensaje && (
-                <div className="text-danger">{errors.mensaje}</div>
-              )}
-            </CRow>
-            <CRow className="mb-1 mt-3 justify-content-center">
-              <CButton
-                type="submit"
-                color="primary"
-                disabled={loading}
-                style={{ maxWidth: '300px', width: '100%' }}
-              >
-                {loading ? 'Enviando...' : 'Enviar'}
-              </CButton>
-            </CRow>
-          </CForm>
-        </CCardBody>
+          <div className="mb-3">
+            <CFormLabel htmlFor="mensaje">Consulta*</CFormLabel>
+            <CFormTextarea
+              id="mensaje"
+              name="mensaje"
+              value={formData.mensaje}
+              onChange={handleChange}
+              rows={5}
+              invalid={!!errors.mensaje}
+            />
+            {errors.mensaje && (
+              <div className="text-danger">{errors.mensaje}</div>
+            )}
+          </div>
+
+          <p className="hu-form__nota">* Datos obligatorios</p>
+
+          <CRow className="mb-1 justify-content-center">
+            <CButton
+              type="submit"
+              color="primary"
+              disabled={loading}
+              style={{ maxWidth: '300px', width: '100%' }}
+            >
+              {loading ? 'Enviando...' : 'Enviar'}
+            </CButton>
+          </CRow>
+        </CForm>
       </CCard>
       <ToastContainer position="top-right" autoClose={3000} closeOnClick />
     </>
