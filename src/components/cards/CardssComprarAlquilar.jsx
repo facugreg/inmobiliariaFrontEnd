@@ -1,17 +1,34 @@
-import { CContainer } from '@coreui/react';
+import axios from 'axios';
+import { useQueries } from '@tanstack/react-query';
 import { CardComprarAlquilar } from './CardComprarAlquilar';
 
 export default function CardssComprarAlquilar({ inmuebles }) {
+  // Realizar consultas para obtener los medios de cada inmueble (despues vemos de unificar todos los endpoints en un archivo)
+  const consultasMedios = useQueries({
+    queries: inmuebles.map((inmueble) => ({
+      queryKey: ['inmueble', inmueble.id, 'medios'],
+      queryFn: async () => {
+        const response = await axios.get(
+          `http://localhost:3000/api/inmuebles/${inmueble.id}/imagenes`,
+        );
+        return response.data?.data ?? [];
+      },
+      enabled: Boolean(inmueble.id),
+    })),
+  });
+
   return (
-    <>
-      {inmuebles.map((inmueble) => (
-    <CardComprarAlquilar
+    <div className="d-flex flex-column gap-3">
+      {inmuebles.map((inmueble, index) => (
+        <CardComprarAlquilar
           key={inmueble.id}
           inmueble={inmueble}
+          medios={consultasMedios[index]?.data ?? []}
+          mediosError={consultasMedios[index]?.isError ?? false}
         />
       ))}
-    </>
-      );
+    </div>
+  );
 }
 
 

@@ -51,7 +51,7 @@ const sinNegativos = (texto) => texto.replace(/-/g, '');
  * onAplicar recibe un objeto solo con los filtros que tienen valor.
  */
 export function FiltrosInmuebles({ onAplicar }) {
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(true);
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
   const [cantidadActivos, setCantidadActivos] = useState(0);
 
@@ -139,7 +139,7 @@ export function FiltrosInmuebles({ onAplicar }) {
       </CButton>
 
       <CCollapse visible={abierto}>
-        <div id="panel-filtros" className="border rounded p-3 mt-3">
+        <div id="panel-filtros" className="hu-properties__filter-panel border rounded p-3 mt-3">
           <CRow className="g-3">
             <CCol xs={12} sm={6} lg={4}>
               <ComboBox
