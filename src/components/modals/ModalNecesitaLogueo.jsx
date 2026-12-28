@@ -8,14 +8,14 @@ import {
   CButton,
 } from "@coreui/react";
 
-export function ModalNecesitaLogueo({showModal, setShowModal}) {
+export function ModalNecesitaLogueo({showModal, setShowModal, cuerpo}) {
   return (
     <CModal visible={showModal} onClose={() => setShowModal(false)}>
           <CModalHeader>
             <CModalTitle>Acceso requerido</CModalTitle>
           </CModalHeader>
           <CModalBody>
-            Debés iniciar sesión para compartir tu opinión.
+            {cuerpo && <p>{cuerpo}</p>}
           </CModalBody>
           <CModalFooter>
             <CButton color="primary" onClick={() => setShowModal(false)}>
