@@ -17,11 +17,8 @@ export const createUsuario = async (data) => {
 };
 
 export const updateUsuario = async ({ id, ...data }) => {
-  return await axios.put(`${PATH}/${id}`, data, { withCredentials: true });
-};
-
-export const deleteUsuario = async (id) => {
-  return await axios.delete(`${PATH}/${id}`, { withCredentials: true });
+  const res = await axios.put(`${PATH}/${id}`, data, { withCredentials: true });
+  return res.data.data;
 };
 
 export const loginUsuario = async (data) => {

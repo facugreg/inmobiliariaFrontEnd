@@ -1,10 +1,8 @@
 import { CContainer, CRow, CCol, CForm, CFormLabel, CFormInput, CButton } from '@coreui/react';
 import CIcon from '@coreui/icons-react';
-import { cilTrash } from '@coreui/icons';
 import { useForm } from "react-hook-form";
 import {z} from "zod";
 import {zodResolver} from "@hookform/resolvers/zod";
-import { useEffect } from "react";
 import InputPerfil from '../inputs/InputPerfil.jsx';
 
 const schema = z.object({
@@ -14,8 +12,8 @@ const schema = z.object({
     telefono: z.string("Teléfono inválido").regex(/^\d{10}$/, "Teléfono inválido"),
 })
 
-export default function FormPerfil({ user, onUpdate, isSubmitting, errorMail, onDelete }) {
-  const {control, handleSubmit, formState: {errors}, setError} = useForm({
+export default function FormPerfil({ user, onUpdate, isSubmitting }) {
+  const {control, handleSubmit, formState: {errors}} = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
       nombre: user?.nombre || '',
@@ -25,12 +23,6 @@ export default function FormPerfil({ user, onUpdate, isSubmitting, errorMail, on
     },
   });
 
-  useEffect(() => {
-    if (errorMail) {
-      setError("email", { type: "manual", message: errorMail });
-    }
-  }, [errorMail, setError]);
-
   return (
     <CContainer className="py-5">
       <CRow className="justify-content-center">
@@ -39,15 +31,12 @@ export default function FormPerfil({ user, onUpdate, isSubmitting, errorMail, on
               <CForm onSubmit={handleSubmit(onUpdate)}>
                 <InputPerfil nombre="nombre" control={control} label="Nombre" type="text" error={errors.nombre}/>
                 <InputPerfil nombre="apellido" control={control} label="Apellido" type="text" error={errors.apellido}/>
-                <InputPerfil nombre="email" control={control} label="Email" type="email" error={errors.email}/>
+                <InputPerfil nombre="email" control={control} label="Email" type="email" error={errors.email} readOnly/>
                 <InputPerfil nombre="telefono" control={control} label="Teléfono" type="text" error={errors.telefono}/>
 
                 <div className="d-flex justify-content-between mt-4">
                   <CButton type="submit" color="primary" className="d-flex align-items-center gap-2" disabled={isSubmitting}>
                     {isSubmitting ? 'Guardando...' : 'Guardar cambios'}
-                  </CButton>
-                  <CButton onClick={onDelete} color="danger" className="d-flex align-items-center gap-2">
-                    <CIcon icon={cilTrash} /> Eliminar cuenta
                   </CButton>
                 </div>
               </CForm>

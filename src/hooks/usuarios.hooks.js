@@ -4,7 +4,6 @@ import {
   getOneUsuario,
   createUsuario,
   updateUsuario,
-  deleteUsuario,
   loginUsuario,
   forgotPassword,
   resetPassword,
@@ -59,15 +58,16 @@ export const useUpdateUsuario = () => {
   });
 };
 
-export const useDeleteUsuario = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: deleteUsuario,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['usuarios'] });
-    },
-  });
-};
+//Lo dejo comentado por si lo llegamos a necesitar 
+//export const useDeleteUsuario = () => {
+//   const queryClient = useQueryClient();
+//   return useMutation({
+//     mutationFn: deleteUsuario,
+//     onSuccess: () => {
+//       queryClient.invalidateQueries({ queryKey: ['usuarios'] });
+//     },
+//   });
+// };
 
 export const useLoginUsuario = () => {
   return useMutation({
