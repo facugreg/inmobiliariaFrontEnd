@@ -14,6 +14,8 @@ import { cilBorderOuter, cilCalendar, cilCash, cilList } from '@coreui/icons';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FormSolicitudVista from '../forms/FormSolicitudVisita';
+import { ModalNecesitaLogueo } from '../modals/ModalNecesitaLogueo.jsx';
+import { useAuth } from '../../hooks/usuarios.hooks.js';
 
 export function CardComprarAlquilar({
   inmueble,
@@ -22,12 +24,23 @@ export function CardComprarAlquilar({
 }) {
   //useStates
   const [modalVisible, setModalVisible] = useState(false);
+  const [showModal, setShowModal] = useState(false);
 
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const handleVerMas = () => {
     navigate(`/uninmueble/${inmueble.id}`);
   };
+  const handleSolicitarVisita = () => {
+    if (!user?.id) {
+      setShowModal(true);
+      return;
+    }
+
+    setModalVisible(true);
+  };
+
   function calcularAntiguedad(fechaConstruccion) {
     if (!fechaConstruccion) return 'N/A';
     const anio = new Date(fechaConstruccion).getFullYear();
@@ -137,7 +150,7 @@ export function CardComprarAlquilar({
                 <CCol xs={6} className="d-flex justify-content-center">
                   <CButton
                     color="primary"
-                    onClick={() => setModalVisible(true)}
+                    onClick={handleSolicitarVisita}
                     className="w-100"
                   >
                     Solicitar visita
@@ -162,6 +175,11 @@ export function CardComprarAlquilar({
         setModalVisible={setModalVisible}
         idInmueble={inmueble.id}
         initialData={null}
+      />
+      <ModalNecesitaLogueo
+        showModal={showModal}
+        setShowModal={setShowModal}
+        cuerpo="Debés iniciar sesión para solicitar una visita."
       />
     </>
   );

@@ -128,7 +128,7 @@ export function FormConsulta({idInmueble}) {
       )}
       
     {/*Modal por si no inicio sesion*/}
-    <ModalNecesitaLogueo  showModal={showModal} setShowModal={setShowModal}/>
+    <ModalNecesitaLogueo  showModal={showModal} setShowModal={setShowModal} cuerpo={'Debés iniciar sesión para compartir tu opinión.'}/>
     </CForm>
     </CCardBody>
     </CCard>
