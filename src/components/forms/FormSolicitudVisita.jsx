@@ -14,6 +14,8 @@ import {
 } from '@coreui/react';
 import { useAuth } from '../../hooks/usuarios.hooks.js';
 import { useCreateVisita, useUpdateVisita } from '../../hooks/visita.hooks';
+import { toast } from 'react-toastify';
+
 export default function FormSolicitudVisita({
   modalVisible,
   setModalVisible,
@@ -21,8 +23,9 @@ export default function FormSolicitudVisita({
   initialData,
 }) {
   const {user} = useAuth();
-  const { mutate: createVisita } = useCreateVisita();
-  const { mutate: updateVisita } = useUpdateVisita();
+  //usamos mutateAsync para poder usar async/await y manejar errores con try/catch
+  const { mutateAsync: createVisita } = useCreateVisita();
+  const { mutateAsync: updateVisita } = useUpdateVisita();
   const {
     register,
     handleSubmit,
@@ -42,7 +45,7 @@ export default function FormSolicitudVisita({
   useEffect(() => {
     if (initialData?.id) {
       reset({
-        datevisita: initialData.datevisita,
+        datevisita: initialData.datevisitaISO, // valor en formato ISO para el input de tipo date para que se muestre correctamente en el formulario
         descriptionvisita: initialData.descriptionvisita,
         usuario: user?.id,
         inmueble: idInmueble,
@@ -60,18 +63,36 @@ export default function FormSolicitudVisita({
   }, [initialData, user?.id, idInmueble, reset]);
   //Handlers
   const onSubmit = async (data) => {
-    if (initialData && initialData.id) {
-      data.usuario = Number(user?.id);
-      await updateVisita({ id: initialData.id, ...data });
-    } else {
-      data.usuario = Number(user?.id);
-      data.inmueble = Number(idInmueble);
-      data.estado = 'Pendiente';
-      console.log('Enviando visita:', data);
-      await createVisita(data);
-    }
+    try {
+      if (initialData?.id) {
+        await updateVisita({
+          id: initialData.id,
+          ...data,
+          datevisita: `${data.datevisita}T12:00:00`,
+          usuario: Number(user?.id),
+        });
+        toast.success('Solicitud de visita actualizada correctamente.');
+      } else {
+        await createVisita({
+          ...data,
+          datevisita: `${data.datevisita}T12:00:00`,
+          usuario: Number(user?.id),
+          inmueble: Number(idInmueble),
+          estado: 'Pendiente',
+        });
+        toast.success('Solicitud de visita enviada correctamente.');
+      }
 
-    setModalVisible(false);
+      setModalVisible(false);
+    } catch (error) {
+      console.error('Error al guardar la solicitud de visita:', error);
+      toast.error(
+        error.response?.data?.message ||
+          (initialData?.id
+            ? 'No se pudo actualizar la solicitud de visita.'
+            : 'No se pudo enviar la solicitud de visita.'),
+      );
+    }
   };
   const handleCancel = () => {
     setModalVisible(false);
@@ -98,17 +119,6 @@ export default function FormSolicitudVisita({
             }}
             id="datevisita"
           />
-          {errors.datevisita && (
-            <p
-              style={{
-                color: 'red',
-                fontSize: '0.8em',
-                marginTop: '5px',
-              }}
-            >
-              {errors.datevisita.message}
-            </p>
-          )}
           <CFormLabel htmlFor="telefonoContacto">
             Telefono de contacto
           </CFormLabel>

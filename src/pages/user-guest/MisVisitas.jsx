@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { useDeleteVisita, useVisitas } from '../../hooks/visita.hooks.js';
 import ModalEliminar from '../../components/modals/ModalEliminar.jsx';
 import FormSolicitudVisita from '../../components/forms/FormSolicitudVisita.jsx';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const opcionesEstado = [
   { value: 'Pendiente', label: 'Pendiente' },
@@ -104,6 +106,7 @@ export function MisVisitas() {
           initialData={selectedVisita}
         />
       </CContainer>
+      <ToastContainer position="top-right" autoClose={3000} closeOnClick />
     </>
   );
 }

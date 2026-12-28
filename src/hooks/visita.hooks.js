@@ -16,6 +16,7 @@ export const useVisitas = () => {
   const visitasParaListar = data
     ? data.map((v) => ({
         ...v,
+        datevisitaISO: v.datevisita ? v.datevisita.split('T')[0] : '',
         datevisita: v.datevisita
           ? v.datevisita.split('T')[0].split('-').reverse().join('/')
           : 'N/A',
